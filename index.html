@@ -300,8 +300,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}th{background:#eef4f8;c
 .bank-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .home-input-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
 .standing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.standing-item{border:1px solid var(--border);border-radius:10px;background:#fff;padding:11px}.standing-item span{display:block;color:var(--muted);font-size:11px;font-weight:700}.standing-item strong{display:block;font-size:20px;margin-top:4px;overflow-wrap:anywhere}.standing-item.emphasis{background:var(--greenbg);border-color:#bde7cc}.standing-item.emphasis strong{color:var(--green)}
-.standing-item.emphasis.over-estimate{background:var(--redbg);border-color:#efc0bc}
-.standing-item.emphasis.over-estimate span,.standing-item.emphasis.over-estimate strong,.dividend-over-estimate{color:var(--red)}
+.standing-item.over-estimate{background:var(--redbg);border-color:#efc0bc}
+.standing-item.over-estimate span,.standing-item.over-estimate strong,.dividend-over-estimate{color:var(--red)}
 .comparison-strip{margin-top:10px;border-radius:9px;background:#eef3f7;padding:9px 10px;font-size:11px;color:#526575;line-height:1.4}
 .dividend-box{margin-top:13px;border-top:1px solid var(--border);padding-top:13px}.dividend-proposal-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;margin-bottom:10px}.dividend-proposal-row strong{display:block;font-size:27px;color:var(--green)}.mini-label{font-size:9px;font-weight:850;letter-spacing:.09em;color:var(--muted)}.full-action{width:100%;margin-top:10px;min-height:45px;font-size:14px;font-weight:800}.home-closed-note{margin-top:11px;padding:9px 11px;border-radius:9px;background:#eef3f7;color:#536879;font-size:12px}
 input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-combo select:disabled{background:#f2f4f5;color:#7d8b96;cursor:not-allowed}
@@ -399,7 +399,10 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
         <div class="standing-grid">
           <div class="standing-item"><span>Current cash</span><strong id="homeCurrentCash">—</strong></div>
           <div class="standing-item"><span id="homeExpenseLabel">Other cash movements (estimate)</span><strong id="homeAutoExpenses">—</strong></div>
-          <div class="standing-item"><span>15% tax reserve</span><strong id="homeTaxReserve">—</strong></div>
+          <div class="standing-item" id="homeTaxReserveStanding">
+            <span>15% tax reserve</span><strong id="homeTaxReserve">—</strong>
+            <span id="homeTaxReserveWarning" role="status"></span>
+          </div>
           <div class="standing-item emphasis" id="homeDividendStanding"><span id="homeDividendLabel">Available dividend</span><strong id="homeSafeDividend">—</strong></div>
         </div>
         <div id="homeForecastBreakdown" class="comparison-strip hidden"></div>
@@ -408,7 +411,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
 
         <div class="dividend-box">
           <div class="dividend-proposal-row"><div><span class="mini-label">RECOMMENDED</span><strong id="homeRecommendedDividend">—</strong></div><div class="small muted" id="homeDividendBasis"></div></div>
-          <div class="field"><label>Actual dividend to declare — US$</label><input id="homeDividendAmount" type="number" inputmode="decimal" min="0" step="0.01" aria-describedby="homeDividendWarning"></div>
+          <div class="field"><label>Actual dividend to declare — US$</label><input id="homeDividendAmount" type="number" inputmode="decimal" min="0" step="0.01" aria-describedby="homeDividendWarning homeTaxReserveWarning"></div>
           <div id="homeDividendWarning" class="small dividend-over-estimate" role="status"></div>
           <button class="btn green full-action" id="homeCreateRequestBtn">Declare &amp; close month</button>
           <div id="homeDividendNote" class="small muted"></div>
@@ -1309,6 +1312,17 @@ function renderHomeDividendWarning(mc){
  const warning=mc.row.closed||!mc.derived.ready?"":dividendCapacityWarning(amount,mc.safeAvailable);
  document.getElementById("homeDividendStanding").classList.toggle("over-estimate",Boolean(warning));
  document.getElementById("homeDividendWarning").textContent=warning;
+
+ const {row,derived,taxReserve}=mc;
+ const cash=derived.hasPending?derived.forecastCash:derived.currentCash;
+ const postDividendCash=row.closed
+  ?(row.closeCashMode==="after-payments-and-dividend"?monthClosingCashUSD(row):maybeNum(row.postDividendCashUSD))
+  :(cash===null?null:cash-Math.max(0,amount??0));
+ const shortfallCents=derived.ready&&postDividendCash!==null&&taxReserve>0
+  ?Math.round((taxReserve-postDividendCash)*100):0;
+ const reserveWarning=shortfallCents>0?`${fmtUSD(shortfallCents/100,2)} short of the reserve after dividend`:"";
+ document.getElementById("homeTaxReserveStanding").classList.toggle("over-estimate",Boolean(reserveWarning));
+ document.getElementById("homeTaxReserveWarning").textContent=reserveWarning;
 }
 function renderHomeControl(){
  const sel=document.getElementById("controlMonth");if(!sel)return;ensureOpenMonth();

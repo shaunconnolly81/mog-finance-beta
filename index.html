@@ -1315,12 +1315,18 @@ function renderHomeDividendWarning(mc){
 
  const {row,derived,taxReserve}=mc;
  const cash=derived.hasPending?derived.forecastCash:derived.currentCash;
+ const missingBalances=[row.revolutUSD,row.revolutSGD,row.sleekUSD,row.sleekSGD].some(value=>maybeNum(value)===null);
+ const previous=derived.previous;
+ const carriedForward=!row.closed&&missingBalances&&previous?.source==="month"&&previous.cash!==null;
  const postDividendCash=row.closed
   ?(row.closeCashMode==="after-payments-and-dividend"?monthClosingCashUSD(row):maybeNum(row.postDividendCashUSD))
   :(cash===null?null:cash-Math.max(0,amount??0));
- const shortfallCents=derived.ready&&postDividendCash!==null&&taxReserve>0
-  ?Math.round((taxReserve-postDividendCash)*100):0;
- const reserveWarning=shortfallCents>0?`${fmtUSD(shortfallCents/100,2)} short of the reserve after dividend`:"";
+ const cashForReserve=carriedForward?previous.cash:postDividendCash;
+ const shortfallCents=(carriedForward||derived.ready)&&cashForReserve!==null&&taxReserve>0
+  ?Math.round((taxReserve-cashForReserve)*100):0;
+ const reserveWarning=shortfallCents>0
+  ?`${fmtUSD(shortfallCents/100,2)} short of the reserve ${carriedForward?`(carried forward from ${fmtMonth(previous.key+"-01")})`:"after dividend"}`
+  :"";
  document.getElementById("homeTaxReserveStanding").classList.toggle("over-estimate",Boolean(reserveWarning));
  document.getElementById("homeTaxReserveWarning").textContent=reserveWarning;
 }

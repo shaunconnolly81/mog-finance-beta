@@ -300,6 +300,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}th{background:#eef4f8;c
 .bank-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .home-input-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
 .standing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.standing-item{border:1px solid var(--border);border-radius:10px;background:#fff;padding:11px}.standing-item span{display:block;color:var(--muted);font-size:11px;font-weight:700}.standing-item strong{display:block;font-size:20px;margin-top:4px;overflow-wrap:anywhere}.standing-item.emphasis{background:var(--greenbg);border-color:#bde7cc}.standing-item.emphasis strong{color:var(--green)}
+.standing-item.emphasis.over-estimate{background:var(--redbg);border-color:#efc0bc}
+.standing-item.emphasis.over-estimate span,.standing-item.emphasis.over-estimate strong,.dividend-over-estimate{color:var(--red)}
 .comparison-strip{margin-top:10px;border-radius:9px;background:#eef3f7;padding:9px 10px;font-size:11px;color:#526575;line-height:1.4}
 .dividend-box{margin-top:13px;border-top:1px solid var(--border);padding-top:13px}.dividend-proposal-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;margin-bottom:10px}.dividend-proposal-row strong{display:block;font-size:27px;color:var(--green)}.mini-label{font-size:9px;font-weight:850;letter-spacing:.09em;color:var(--muted)}.full-action{width:100%;margin-top:10px;min-height:45px;font-size:14px;font-weight:800}.home-closed-note{margin-top:11px;padding:9px 11px;border-radius:9px;background:#eef3f7;color:#536879;font-size:12px}
 input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-combo select:disabled{background:#f2f4f5;color:#7d8b96;cursor:not-allowed}
@@ -398,7 +400,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
           <div class="standing-item"><span>Current cash</span><strong id="homeCurrentCash">—</strong></div>
           <div class="standing-item"><span id="homeExpenseLabel">Other cash movements (estimate)</span><strong id="homeAutoExpenses">—</strong></div>
           <div class="standing-item"><span>15% tax reserve</span><strong id="homeTaxReserve">—</strong></div>
-          <div class="standing-item emphasis"><span id="homeDividendLabel">Available dividend</span><strong id="homeSafeDividend">—</strong></div>
+          <div class="standing-item emphasis" id="homeDividendStanding"><span id="homeDividendLabel">Available dividend</span><strong id="homeSafeDividend">—</strong></div>
         </div>
         <div id="homeForecastBreakdown" class="comparison-strip hidden"></div>
         <div id="homePostDividendPosition" class="comparison-strip hidden"></div>
@@ -406,7 +408,8 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
 
         <div class="dividend-box">
           <div class="dividend-proposal-row"><div><span class="mini-label">RECOMMENDED</span><strong id="homeRecommendedDividend">—</strong></div><div class="small muted" id="homeDividendBasis"></div></div>
-          <div class="field"><label>Actual dividend to declare — US$</label><input id="homeDividendAmount" type="number" inputmode="decimal" min="0" step="0.01"></div>
+          <div class="field"><label>Actual dividend to declare — US$</label><input id="homeDividendAmount" type="number" inputmode="decimal" min="0" step="0.01" aria-describedby="homeDividendWarning"></div>
+          <div id="homeDividendWarning" class="small dividend-over-estimate" role="status"></div>
           <button class="btn green full-action" id="homeCreateRequestBtn">Declare &amp; close month</button>
           <div id="homeDividendNote" class="small muted"></div>
         </div>
@@ -1297,6 +1300,16 @@ function inputVal(id,v){
  if(el&&document.activeElement!==el)el.value=v??"";
 }
 function setHomeDisabled(disabled){["homeDays","homeExtraIncome","homeExtraCurrency","homeSalaryUSD","homeRevolutUSD","homeRevolutSGD","homeSleekUSD","homeSleekSGD","homeDividendAmount","saveHomeMonthBtn","homeForecastFX","homeRemainingExpenses","homeBankDate","homeDividendSnapshot"].forEach(id=>{const e=document.getElementById(id);if(e)e.disabled=disabled})}
+function dividendCapacityWarning(amount,capacity){
+ const excessCents=Math.round(amount*100)-Math.round(capacity*100);
+ return excessCents>0?`${fmtUSD(excessCents/100,2)} above the available dividend estimate. You can still record the actual amount.`:"";
+}
+function renderHomeDividendWarning(mc){
+ const amount=maybeNum(document.getElementById("homeDividendAmount").value);
+ const warning=mc.row.closed||!mc.derived.ready?"":dividendCapacityWarning(amount,mc.safeAvailable);
+ document.getElementById("homeDividendStanding").classList.toggle("over-estimate",Boolean(warning));
+ document.getElementById("homeDividendWarning").textContent=warning;
+}
 function renderHomeControl(){
  const sel=document.getElementById("controlMonth");if(!sel)return;ensureOpenMonth();
  const keys=[...new Set(state.monthly.map(r=>monthKeyFromPeriod(r.period)).filter(Boolean))].sort().reverse(),open=openMonthKey();if(!keys.includes(open))keys.unshift(open);
@@ -1332,6 +1345,7 @@ function renderHomeControl(){
  document.getElementById("homePreviousComparison").textContent=prev&&prev.cash!==null&&cur!==null?`Bank cash ${cur-prev.cash>=0?'+':'−'}${fmtUSD(Math.abs(cur-prev.cash),2)} versus previous ${prev.forecast?'forecast ':''}close. Prior-work-month income, salary and dividend are already included there. Other movements are inferred from cash, not an itemised expense total.`:'A prior closing cash position is needed to reconcile profit; forecast cash can still be viewed.';
  document.getElementById("homeDividendBasis").textContent=`Profit capacity ${fmtUSD(mc.profitCapacity,0)} · ${forecast?'forecast ':''}cash capacity ${fmtUSD(mc.cashCapacity,0)}`;
  const actual=monthDividendUSD(current),amt=document.getElementById("homeDividendAmount");if(document.activeElement!==amt)amt.value=closed?(actual||""):(d.ready?mc.recommended||"":"");
+ renderHomeDividendWarning(mc);
  document.getElementById("homeDividendNote").textContent=closed?(actual?`${fmtUSD(actual,2)} was declared and paid when this month was closed.`:'Month closed without a dividend.'):(forecast?'Declare & close records the entered dividend as paid and deducts it once from forecast cash after pending income, salary and further expenses.':`One click records the entered amount as declared, paid and complete, then closes ${fmtMonth(current+'-01')}.`);
  document.getElementById("homeClosedNote").classList.toggle('hidden',!closed||editing);document.getElementById("homeEditMonthBtn").classList.toggle('hidden',!closed||editing);document.getElementById("homeSaveCorrectionBtn").classList.toggle('hidden',!editing);document.getElementById("homeCreateRequestBtn").classList.toggle('hidden',closed);document.getElementById("saveHomeMonthBtn").classList.toggle('hidden',closed&&!editing);
  document.getElementById("homeEditHint").textContent=editing?'Editing historical month':`${fmtUSD(n(r.rate,state.settings.mogDayRate),2)}/day + ${fmtUSD(n(r.service,state.settings.serviceFee),0)} service`;
@@ -1361,7 +1375,6 @@ function createHomeDividendRequest(){
  const mc=calcMonthlyControl(key),amount=maybeNum(document.getElementById("homeDividendAmount").value);
  if(!mc.derived.ready){alert("Complete the prior closing balance and resolve any unexplained cash movement before closing.");return}
  if(amount===null||amount<0){alert("Enter the actual dividend amount, or 0 to close without a dividend.");return}
- if(amount>mc.safeAvailable+.01){alert(`The entered dividend exceeds the current available amount of ${fmtUSD(mc.safeAvailable,2)}.`);return}
  const today=localISODate();if(amount>0){state.dividends.push({id:"d"+Date.now(),period:dividendPeriodFromDate(today),sourceMonth:key,requestDate:today,declarationDate:today,cashDate:today,amountUSD:amount,fx:rowFx(r),status:"Declared/Paid",documentation:"Complete",reference:"",handling:"Direct dividend",notes:`Declared and assumed paid at ${fmtMonth(key+"-01")} monthly close${payment.hasPending?'; closing cash includes forecast pending payments':''}`})}
  r.closed=true;r.closedDate=today;r.closeCashMode="after-payments-and-dividend";r.dividendsInSnapshot=false;r.closingIsForecast=payment.hasPending;r.postDividendCashUSD=monthClosingCashUSD(r);editingClosedMonthKey="";
  const [y,m]=key.split("-").map(Number),d=new Date(Date.UTC(y,m,1)),next=`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}`;const nr=monthRow(next,true);
@@ -1378,7 +1391,7 @@ function saveClosedMonthCorrection(){
 }
 function renderProposal(){
  const key=state.settings.controlMonth||openMonthKey(),mc=calcMonthlyControl(key),d=mc.derived,x=Math.max(0,n(document.getElementById("proposedDividend").value)),cash=mc.row.closed&&mc.row.closeCashMode==="after-payments-and-dividend"?monthClosingCashUSD(mc.row):d.hasPending?d.forecastCash:d.currentCash,post=cash===null?null:cash-x,head=mc.safeAvailable-x;
- document.getElementById("postDividendCash").textContent=post===null?'—':fmtUSD(post);document.getElementById("proposalStatusText").textContent=d.hasPending?(d.ready?(head>=0?'FORECAST':'ABOVE FORECAST'):'INPUTS NEEDED'):(head>=0?'WITHIN ESTIMATE':'ABOVE LIMIT');document.getElementById("proposalHeadroom").textContent=d.hasPending&&!d.ready?'Complete the bank and prior-close inputs.':(head>=0?`${fmtUSD(head)} ${d.hasPending?'forecast ':''}headroom remains`:`${fmtUSD(Math.abs(head))} above calculated capacity`);document.getElementById("proposalStatus").className="proposal-result "+(head>=0&&(!d.hasPending||d.ready)?"good":"bad");document.getElementById("proposalCash").className="proposal-result "+(post!==null&&post>=0?"good":"bad");
+ document.getElementById("postDividendCash").textContent=post===null?'—':fmtUSD(post);document.getElementById("proposalStatusText").textContent=d.hasPending?(d.ready?(head>=0?'FORECAST':'ABOVE FORECAST'):'INPUTS NEEDED'):(head>=0?'WITHIN ESTIMATE':'ABOVE ESTIMATE');document.getElementById("proposalHeadroom").textContent=d.hasPending&&!d.ready?'Complete the bank and prior-close inputs.':(head>=0?`${fmtUSD(head)} ${d.hasPending?'forecast ':''}headroom remains`:`${fmtUSD(Math.abs(head))} above calculated capacity`);document.getElementById("proposalStatus").className="proposal-result "+(head>=0&&(!d.hasPending||d.ready)?"good":"bad");document.getElementById("proposalCash").className="proposal-result "+(post!==null&&post>=0?"good":"bad");
 }
 function renderDashboard(c){
  const key=state.settings.controlMonth||openMonthKey(),mc=calcMonthlyControl(key),r=mc.row,cur=mc.derived.currentCash;
@@ -1428,6 +1441,7 @@ document.getElementById("controlMonth").addEventListener("change",e=>{editingClo
 document.getElementById("saveHomeMonthBtn").addEventListener("click",saveHomeMonth);
 document.getElementById("saveHomeBankBtn").addEventListener("click",saveHomeBank);
 document.getElementById("homeCreateRequestBtn").addEventListener("click",createHomeDividendRequest);
+document.getElementById("homeDividendAmount").addEventListener("input",()=>renderHomeDividendWarning(calcMonthlyControl(state.settings.controlMonth)));
 document.getElementById("homeDeclarePendingBtn").addEventListener("click",()=>{const p=latestPendingDividend();if(p)declareDividend(state.dividends.indexOf(p))});
 document.getElementById("homeEditMonthBtn").addEventListener("click",()=>{const key=state.settings.controlMonth,r=monthRow(key,false);if(r&&r.closed){editingClosedMonthKey=key;renderAll()}});
 document.getElementById("homeSaveCorrectionBtn").addEventListener("click",saveClosedMonthCorrection);
@@ -1500,7 +1514,15 @@ function openDividend(idx=null){
   const today=localISODate(),key=openMonthKey(),mc=calcMonthlyControl(key),safeAvailable=Math.max(0,mc.safeAvailable||0);
   const d={declarationDate:today,amountUSD:0,fx:n(state.settings.fx),notes:""};
   document.getElementById("dividendModalTitle").textContent="Record dividend";
-  document.getElementById("dividendFormFields").innerHTML=`<div class="notice span2">Current calculated dividend capacity: <b>${fmtUSD(safeAvailable,2)}</b>. A saved entry is immediately treated as declared, paid and complete.</div>`+dividendFieldHtml(requestFields,d);
+  const fields=document.getElementById("dividendFormFields");
+  fields.innerHTML=`<div class="notice span2" id="dividendCapacityNotice">Available dividend estimate: <b>${fmtUSD(safeAvailable,2)}</b>. A saved entry is treated as declared, paid and complete.<div id="dividendCapacityWarning" role="status"></div></div>`+dividendFieldHtml(requestFields,d);
+  const amount=fields.querySelector('[name="amountUSD"]');
+  const notice=fields.querySelector("#dividendCapacityNotice"),warning=fields.querySelector("#dividendCapacityWarning");
+  amount.setAttribute("aria-describedby","dividendCapacityWarning");
+  amount.addEventListener("input",()=>{
+   warning.textContent=dividendCapacityWarning(maybeNum(amount.value),safeAvailable);
+   notice.classList.toggle("bad",Boolean(warning.textContent));
+  });
  }else{
   const d=state.dividends[idx];
   document.getElementById("dividendModalTitle").textContent="Edit dividend";
@@ -1515,8 +1537,7 @@ document.getElementById("dividendForm").addEventListener("submit",e=>{
   const declarationDate=fd.get("declarationDate"),amountUSD=n(fd.get("amountUSD")),fx=n(fd.get("fx"));
   if(!declarationDate){alert("Declaration date is required.");return}
   if(amountUSD<=0){alert("Enter a dividend amount greater than zero.");return}
-  const key=openMonthKey(),mc=calcMonthlyControl(key),safeAvailable=Math.max(0,mc.safeAvailable||0);
-  if(amountUSD>safeAvailable+.01){alert(`This dividend is above the current calculated capacity of ${fmtUSD(safeAvailable,2)}.`);return}
+  const key=openMonthKey();
   const obj={id:"d"+Date.now(),period:dividendPeriodFromDate(declarationDate),sourceMonth:key,requestDate:declarationDate,declarationDate,cashDate:declarationDate,amountUSD,fx,status:"Declared/Paid",documentation:"Complete",reference:"",handling:"Direct dividend",notes:fd.get("notes")||"Recorded directly in V6"};
   state.dividends.push(obj);
  }else{

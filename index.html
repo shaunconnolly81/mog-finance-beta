@@ -1324,9 +1324,30 @@ function renderHomeDividendWarning(mc){
  const cashForReserve=carriedForward?previous.cash:postDividendCash;
  const shortfallCents=(carriedForward||derived.ready)&&cashForReserve!==null&&taxReserve>0
   ?Math.round((taxReserve-cashForReserve)*100):0;
- const reserveWarning=shortfallCents>0
+ let reserveWarning=shortfallCents>0
   ?`${fmtUSD(shortfallCents/100,2)} short of the reserve ${carriedForward?`(carried forward from ${fmtMonth(previous.key+"-01")})`:"after dividend"}`
   :"";
+ if(!reserveWarning&&warning){
+  reserveWarning=`${fmtUSD(amount-mc.safeAvailable,2)} above the dividend guide`;
+ }
+ if(!reserveWarning&&(row.closed||carriedForward)){
+  const key=carriedForward?previous.key:monthKeyFromPeriod(row.period);
+  const closedMonth=carriedForward?calcMonthlyControl(key):mc;
+  if(closedMonth.row.closeCashMode==="after-payments-and-dividend"&&closedMonth.derived.ready){
+   const actual=monthDividendUSD(key);
+   const closingCash=carriedForward?previous.cash:postDividendCash;
+   if(closingCash!==null){
+    // The current capacities already account for the recorded dividend. Compare against the position before it.
+    const profitBeforeDividend=closedMonth.cumulativeProfit-(closedMonth.dividends-actual);
+    const cashBeforeDividend=closingCash+actual;
+    const guide=Math.max(0,Math.min(profitBeforeDividend,cashBeforeDividend)-closedMonth.taxReserve);
+    const excessCents=Math.round(actual*100)-Math.round(guide*100);
+    if(excessCents>0){
+     reserveWarning=`${fmtUSD(excessCents/100,2)} above the ${fmtMonth(key+"-01")} dividend guide`;
+    }
+   }
+  }
+ }
  document.getElementById("homeTaxReserveStanding").classList.toggle("over-estimate",Boolean(reserveWarning));
  document.getElementById("homeTaxReserveWarning").textContent=reserveWarning;
 }

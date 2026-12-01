@@ -554,8 +554,9 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
   <div class="grid grid-3" id="compareCards"></div>
   <div class="section-title"><h3>Work days and public holidays</h3></div>
   <p class="small muted" id="compareWorkNote"></p>
-  <div class="table-wrap"><table class="compare-table"><thead><tr><th>Work month</th><th>Basis</th><th>Work days</th><th>Annual leave</th><th>Sick</th><th>Holidays worked</th><th>Holidays off</th><th>MOG work revenue</th><th>NES work, leave and holiday pay</th></tr></thead><tbody id="compareMonths"></tbody></table></div>
-  <div class="section-title"><h3>Full-year comparison</h3><small>Tax, rates and costs use the comparison assumptions in Settings</small></div>
+  <div class="table-wrap"><table class="compare-table"><thead><tr><th>Work month</th><th>Basis</th><th>Work days</th><th>MOG billed days</th><th>Annual leave</th><th>Sick</th><th>Holidays worked</th><th>Holidays off</th><th>MOG work revenue</th><th>NES work, leave and holiday pay</th></tr></thead><tbody id="compareMonths"></tbody></table></div>
+  <div class="section-title"><h3 id="compareAnnualHeading">Full-year comparison</h3></div>
+  <p class="small muted" id="compareAnnualNote"></p>
   <div class="table-wrap"><table class="compare-table"><thead><tr><th>Metric</th><th>NES Employee</th><th>MOG Company</th></tr></thead><tbody id="compareBody"></tbody></table></div>
 </section>
 
@@ -568,6 +569,14 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
       <div id="compareCalendarGrid" class="work-calendar"></div>
       <label class="small"><input type="checkbox" id="compareUseCalendarDays"> <span id="compareUseCalendarLabel">Use calendar work days for the whole month</span></label>
       <p id="compareCalendarHelp" class="small muted"></p>
+      <details id="compareInvoiceFields">
+        <summary>MOG invoice for this month</summary>
+        <p class="small muted">Use the service invoice to record billed days and service revenue for this comparison.</p>
+        <div class="form-grid">
+          <div class="field"><label for="compareInvoiceDays">Billed days</label><input type="number" id="compareInvoiceDays" min="0" step="any" inputmode="decimal"></div>
+          <div class="field"><label for="compareInvoiceRevenue">Service invoice total — US$</label><input type="number" id="compareInvoiceRevenue" min="0" step="0.01" inputmode="decimal"></div>
+        </div>
+      </details>
       <p id="compareCalendarStatus" class="small muted" role="status"></p>
       <div class="right"><button class="btn" type="button" data-close="compareCalendarModal">Cancel</button> <button class="btn primary" type="submit">Save calendar</button></div>
     </form>
@@ -835,8 +844,13 @@ function calculateComparison(year=localISODate().slice(0,4)){
    :(plannedExact?totals.work:Math.max(totals.work,comparisonDaysPerForecastMonth-totals.vacation-totals.sick-totals.holidaysOff));
   const holidayCountKnown=calendarActual||(!actual&&plannedExact)||totals.holidaysWorked>0||totals.holidaysOff>0;
   const holidays=holidayCountKnown?Math.min(days,totals.holidaysWorked):null;
-  const mogRevenue=days*n(row?.rate,s.mogDayRate)+n(row?.service,s.serviceFee);
-  return {key,actual,days,holidays,holidaysOff:totals.holidaysOff,vacation:totals.vacation,sick:totals.sick,mogRevenue};
+  const invoiceDays=maybeNum(actualCalendar.billedDays);
+  const billedDays=invoiceDays??(actual?maybeNum(row?.days):null);
+  const recordedRevenue=maybeNum(actualCalendar.invoicedUSD)??(actual?maybeNum(row?.recordedRevenue):null);
+  const mogRevenue=recordedRevenue??((billedDays??days)*n(row?.rate,s.mogDayRate)+n(row?.service,s.serviceFee));
+  const salary=maybeNum(row?.salarySGD)??n(s.monthlySalarySGD);
+  const opex=maybeNum(row?.actualOpexUSD)??n(s.forecastMonthlyOpexUSD);
+  return {key,actual,days,billedDays,invoiceDays,recordedRevenue,holidays,holidaysOff:totals.holidaysOff,vacation:totals.vacation,sick:totals.sick,mogRevenue,salary,opex};
  });
  const enteredHolidays=months.reduce((total,m)=>total+(m.holidays??0),0);
  const confirmedHolidays=months.filter(m=>m.actual).reduce((total,m)=>total+(m.holidays??0),0);
@@ -845,15 +859,21 @@ function calculateComparison(year=localISODate().slice(0,4)){
  const holidaysPerUnknownMonth=unconfirmedMonths?Math.max(0,plannedHolidays-enteredHolidays)/unconfirmedMonths:0;
  const nesRate=n(s.nesDayRate);
  const nesLeaveEntitlement=Math.max(0,n(s.nesLeaveDays,14));
+ const nesSickEntitlement=10;
  let nesLeaveRemaining=nesLeaveEntitlement;
+ let nesSickRemaining=nesSickEntitlement;
  for(const month of months){
   month.paidHolidayPremiumDays=month.holidays??Math.min(month.days,holidaysPerUnknownMonth);
   month.nesPaidLeave=Math.min(month.vacation,nesLeaveRemaining);
   nesLeaveRemaining-=month.nesPaidLeave;
-  month.nesDayPay=(month.days+month.paidHolidayPremiumDays+month.holidaysOff+month.nesPaidLeave)*nesRate;
+  month.nesPaidSick=Math.min(month.sick,nesSickRemaining);
+  nesSickRemaining-=month.nesPaidSick;
+  month.nesDayPay=(month.days+month.paidHolidayPremiumDays+month.holidaysOff+month.nesPaidLeave+month.nesPaidSick)*nesRate;
  }
  const vacationDays=months.reduce((total,month)=>total+month.vacation,0);
+ const sickDays=months.reduce((total,month)=>total+month.sick,0);
  const nesPaidLeave=nesLeaveEntitlement-nesLeaveRemaining;
+ const nesPaidSick=nesSickEntitlement-nesSickRemaining;
  const actuals=months.filter(m=>m.actual);
  const actualDays=actuals.reduce((total,m)=>total+m.days,0);
  const forecastDays=months.filter(m=>!m.actual).reduce((total,m)=>total+m.days,0);
@@ -862,25 +882,29 @@ function calculateComparison(year=localISODate().slice(0,4)){
  // A worked holiday has its base pay in work days. The paid holiday entitlement supplies the second day of pay.
  const loggedHolidayDaysOff=months.reduce((total,m)=>total+m.holidaysOff,0);
  const unworkedHolidayPayDays=Math.max(loggedHolidayDaysOff,n(s.nesPublicHolidays)-premiums);
- const nesGrossUSD=(work+premiums+unworkedHolidayPayDays+nesPaidLeave)*nesRate+12*n(s.nesAllowance);
+ const nesGrossUSD=(work+premiums+unworkedHolidayPayDays+nesPaidLeave+nesPaidSick)*nesRate+12*n(s.nesAllowance);
  const nesGrossSGD=nesGrossUSD*fx;
  const nesTax=residentTax(nesGrossSGD);
  const nesWithheld=nesGrossSGD*n(s.nesWithholdingRate);
  const nesNet=nesGrossSGD-nesTax;
  const mogGrossUSD=months.reduce((total,m)=>total+m.mogRevenue,0);
  const mogGrossSGD=mogGrossUSD*fx;
- const mogSalary=12*n(s.monthlySalarySGD);
- const mogComparisonOpexSGD=12*n(s.forecastMonthlyOpexUSD)*fx;
+ const mogSalary=months.reduce((total,month)=>total+month.salary,0);
+ const mogComparisonOpexSGD=months.reduce((total,month)=>total+month.opex,0)*fx;
  const mogPBT=Math.max(0,mogGrossSGD-mogSalary-mogComparisonOpexSGD);
  const mogCorpTax=corpTaxSGD(mogPBT);
  const mogCompanyAfter=mogPBT-mogCorpTax;
- const mogPersonalTax=residentTax(Math.max(0,mogSalary-n(s.personalReliefsSGD)));
- const mogPersonalNet=mogSalary-mogPersonalTax;
+ const personalPlan=state.personalTax?.years?.[year];
+ const personal=personalPlan?calculatePersonalTax(personalPlan):null;
+ const mogPersonalSalary=personal?.valid?personal.salaryAnnual:mogSalary;
+ const mogOtherIncome=personal?.valid?personal.nesAnnual:0;
+ const mogPersonalTax=personal?.valid?personal.taxAnnual:residentTax(Math.max(0,mogSalary-n(s.personalReliefsSGD)));
+ const mogPersonalNet=mogPersonalSalary+mogOtherIncome-mogPersonalTax;
  const mogValue=mogPersonalNet+mogCompanyAfter;
  const advantage=mogValue-nesNet;
 
- return {months,actualMonths:actuals.length,actualDays,forecastDays,confirmedHolidays,premiums,unworkedHolidayPayDays,work,vacationDays,nesLeaveEntitlement,nesPaidLeave,
-  mogComparisonOpexSGD,nesGrossUSD,nesGrossSGD,nesTax,nesWithheld,nesNet,mogGrossUSD,mogGrossSGD,mogSalary,mogPBT,mogCorpTax,mogCompanyAfter,mogPersonalTax,mogPersonalNet,mogValue,advantage};
+ return {months,actualMonths:actuals.length,actualDays,forecastDays,confirmedHolidays,premiums,unworkedHolidayPayDays,work,vacationDays,nesLeaveEntitlement,nesPaidLeave,sickDays,nesSickEntitlement,nesPaidSick,
+  mogComparisonOpexSGD,nesGrossUSD,nesGrossSGD,nesTax,nesWithheld,nesNet,mogGrossUSD,mogGrossSGD,mogSalary,mogPBT,mogCorpTax,mogCompanyAfter,mogPersonalSalary,mogOtherIncome,mogPersonalTax,mogPersonalNet,mogValue,advantage};
 }
 
 function monthKeyFromPeriod(p){return String(p||"").slice(0,7)}
@@ -1139,11 +1163,18 @@ function renderCompare(){
   metric("Estimated MOG advantage",fmtSGD(c.advantage,2),c.nesNet?fmtPct(advantagePct):"",c.advantage>=0?"highlight":"danger")
  ].join("");
  document.getElementById("compareWorkNote").textContent=`${c.actualDays} actual work days across ${c.actualMonths} months + ${c.forecastDays} forecast work days. Open a month to log your days or make a plan. Forecasts start at 26 days per month and account for planned time off. Each holiday worked adds one extra NES day of pay.`;
+ document.getElementById("compareAnnualHeading").textContent=`1 Jan to 31 Dec ${year}`;
+ const companyFY=s.fyStart&&s.fyEnd?` Your company accounts use ${fmtDate(s.fyStart)} to ${fmtDate(s.fyEnd)}.`:"";
+ const recordedMonths=c.months.filter(m=>m.recordedRevenue!==null).length;
+ document.getElementById("compareAnnualNote").textContent=`The comparison covers twelve calendar months of company activity and personal income. Service revenue is recorded for ${recordedMonths} of 12 months. Company tax and costs are estimated where applicable.${companyFY}`;
  document.getElementById("compareMonths").innerHTML=c.months.map(m=>{
   const month=fmtMonth(m.key+"-01");
   const holidays=m.holidays??`${Number(m.paidHolidayPremiumDays.toFixed(2))} est.`;
   const vacation=m.vacation?`${m.vacation}<div class="small muted">${m.nesPaidLeave} paid by NES</div>`:0;
-  return `<tr><td><button type="button" class="btn small" data-work-calendar="${m.key}" aria-label="Open ${month} work calendar">${month}</button></td><td>${m.actual?"Actual":"Forecast"}</td><td>${m.days}</td><td>${vacation}</td><td>${m.sick}</td><td>${holidays}</td><td>${m.holidaysOff}</td><td>${fmtUSD(m.mogRevenue,2)}</td><td>${fmtUSD(m.nesDayPay,2)}</td></tr>`;
+  const sick=m.sick?`${m.sick}<div class="small muted">${m.nesPaidSick} paid by NES</div>`:0;
+  const difference=m.billedDays===null||m.billedDays===m.days?"":`<div class="small"><span class="badge warn">${m.billedDays>m.days?"+":""}${m.billedDays-m.days} vs worked</span></div>`;
+  const billed=m.billedDays===null?"—":`${m.billedDays}<div class="small muted">${m.invoiceDays===null?"MOG book":"Invoice"}</div>${difference}`;
+  return `<tr><td><button type="button" class="btn small" data-work-calendar="${m.key}" aria-label="Open ${month} work calendar">${month}</button></td><td>${m.actual?"Actual":"Forecast"}</td><td>${m.days}</td><td>${billed}</td><td>${vacation}</td><td>${sick}</td><td>${holidays}</td><td>${m.holidaysOff}</td><td>${fmtUSD(m.mogRevenue,2)}</td><td>${fmtUSD(m.nesDayPay,2)}</td></tr>`;
  }).join("");
  const rows=[
   ["Total work days",c.work,c.work],
@@ -1151,15 +1182,19 @@ function renderCompare(){
   ["Monthly allowance / forecast MOG service fee",fmtUSD(s.nesAllowance,2),fmtUSD(s.serviceFee,2)],
   ["Paid annual leave days",`${c.nesPaidLeave} of ${c.nesLeaveEntitlement}`,0],
   ["Unpaid annual leave days",c.vacationDays-c.nesPaidLeave,c.vacationDays],
+  ["Paid sick days",`${c.nesPaidSick} of ${c.nesSickEntitlement}`,0],
+  ["Unpaid sick days",c.sickDays-c.nesPaidSick,c.sickDays],
   ["Extra pay for holidays worked (days)",`${Number(c.premiums.toFixed(2))} (${c.confirmedHolidays} confirmed)`,"—"],
   ["Paid holidays off incl. remaining entitlement (days)",Number(c.unworkedHolidayPayDays.toFixed(2)),"—"],
   ["Gross annual compensation / revenue",fmtUSD(c.nesGrossUSD),fmtUSD(c.mogGrossUSD)],
   ["Gross annual S$",fmtSGD(c.nesGrossSGD),fmtSGD(c.mogGrossSGD)],
-  ["Salary to Shaun",fmtSGD(0),fmtSGD(c.mogSalary)],
+  ["Company salary expense",fmtSGD(0),fmtSGD(c.mogSalary)],
   ["Company non-wage opex",fmtSGD(0),fmtSGD(c.mogComparisonOpexSGD)],
   ["Company profit before tax",fmtSGD(0),fmtSGD(c.mogPBT)],
   ["Estimated company tax",fmtSGD(0),fmtSGD(c.mogCorpTax)],
   ["Company after-tax profit",fmtSGD(0),fmtSGD(c.mogCompanyAfter)],
+  ["Personal employment income",fmtSGD(c.nesGrossSGD),fmtSGD(c.mogPersonalSalary)],
+  ["Other personal income from tax plan","—",fmtSGD(c.mogOtherIncome,2)],
   ["Estimated personal tax",fmtSGD(c.nesTax),fmtSGD(c.mogPersonalTax)],
   [`NES withholding (${fmtPct(s.nesWithholdingRate,1)})`,fmtSGD(c.nesWithheld),fmtSGD(0)],
   ["NES refund / (extra tax due)",fmtSGD(c.nesWithheld-c.nesTax),fmtSGD(0)],
@@ -1199,6 +1234,14 @@ function renderWorkCalendar(){
  document.getElementById("compareCalendarHelp").textContent=basis==="actual"
   ?"Use this option when your month is complete. Until then, you can log individual days and the comparison can still use the work days from Monthly Control."
   :"For a partial plan, annual leave, sick days and holidays off reduce the 26-day forecast. Use the full-month option when you've planned all your work days.";
+ const invoiceFields=document.getElementById("compareInvoiceFields");
+ invoiceFields.classList.toggle("hidden",basis!=="actual");
+ invoiceFields.open=false;
+ for(const [id,value] of [["compareInvoiceDays",saved.billedDays],["compareInvoiceRevenue",saved.invoicedUSD]]){
+  const field=document.getElementById(id);
+  field.value=value??"";
+  field.disabled=basis!=="actual";
+ }
  document.getElementById("compareCalendarStatus").textContent="";
 }
 function saveWorkCalendar(form){
@@ -1214,9 +1257,15 @@ function saveWorkCalendar(form){
   if(code)days[input.dataset.workDay]=code;
  }
  const useDays=document.getElementById("compareUseCalendarDays").checked;
+ const billedDays=basis==="actual"?maybeNum(document.getElementById("compareInvoiceDays").value):null;
+ const invoicedUSD=basis==="actual"?maybeNum(document.getElementById("compareInvoiceRevenue").value):null;
+ if((billedDays===null)!==(invoicedUSD===null)){
+  document.getElementById("compareCalendarStatus").textContent="Enter both billed days and the service invoice total, or clear both.";
+  return;
+ }
  state.comparisonCalendars??={};
  const record={...state.comparisonCalendars[key]};
- if(useDays||Object.keys(days).length)record[basis]={days,useDays};
+ if(useDays||Object.keys(days).length||billedDays!==null)record[basis]={days,useDays,...(billedDays===null?{}:{billedDays,invoicedUSD})};
  else delete record[basis];
  if(Object.keys(record).length)state.comparisonCalendars[key]=record;
  else delete state.comparisonCalendars[key];

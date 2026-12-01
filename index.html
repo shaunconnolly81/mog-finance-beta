@@ -52,6 +52,13 @@ table{border-collapse:collapse;width:100%;font-size:13px}th{background:#eef4f8;c
 .notice{border-radius:10px;padding:12px 14px;font-size:13px;background:var(--sky);border:1px solid #cfe2f3;color:#31566f}.notice.warn{background:var(--amberbg);border-color:#ecd28c;color:#725000}.notice.bad{background:var(--redbg);border-color:#efc0bc;color:#8d241b}
 .proposal{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:end}.proposal-result{border-radius:12px;padding:14px;background:#f6f9fb}.proposal-result.good{background:var(--greenbg);color:var(--green)}.proposal-result.bad{background:var(--redbg);color:var(--red)}
 .compare-table td:first-child{color:var(--muted)}.compare-table td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.compare-win{background:var(--greenbg);font-weight:750}
+.work-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0}
+.work-calendar-day{min-width:0;padding:4px;border:1px solid var(--border);border-radius:6px}
+.work-calendar-day span{display:block;font-size:11px;color:var(--muted)}
+.work-calendar-day input{width:100%;min-width:0;padding:4px 1px;text-align:center;text-transform:uppercase}
+.work-calendar-weekday{text-align:center;font-weight:700}
+.work-calendar-day:has(input[data-status="W"]),.work-calendar-day:has(input[data-status="PHW"]){background:var(--greenbg)}
+.work-calendar-day:has(input[data-status="V"]),.work-calendar-day:has(input[data-status="S"]){background:var(--amberbg)}
 .settings-group{margin-bottom:20px}.settings-group h3{margin:0 0 12px;font-size:16px}.settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 .big-number{font-size:34px;font-weight:800;letter-spacing:-.03em}.muted{color:var(--muted)}.small{font-size:12px}
 .hr{height:1px;background:var(--border);margin:18px 0}
@@ -543,18 +550,36 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
 </section>
 
 <section class="page" id="page-compare">
-  <div class="page-head"><div><h2>NES vs MOG</h2><p>The original business-case comparison: old employee package versus operating through MOG.</p></div></div>
+  <div class="page-head"><div><h2>NES vs MOG</h2><p>Your recorded MOG work and the forecast for the rest of the year, compared with the old NES package.</p></div><div class="field"><label for="compareYear">Comparison year</label><select id="compareYear"></select></div></div>
   <div class="grid grid-3" id="compareCards"></div>
-  <div class="section-title"><h3>Annual scenario</h3><small>Change assumptions in Settings</small></div>
+  <div class="section-title"><h3>Work days and public holidays</h3></div>
+  <p class="small muted" id="compareWorkNote"></p>
+  <div class="table-wrap"><table class="compare-table"><thead><tr><th>Work month</th><th>Basis</th><th>Work days</th><th>Vacation</th><th>Sick</th><th>Holidays worked</th><th>Holidays off</th><th>MOG work revenue</th><th>NES work and holiday pay</th></tr></thead><tbody id="compareMonths"></tbody></table></div>
+  <div class="section-title"><h3>Full-year comparison</h3><small>Tax, rates and costs use the comparison assumptions in Settings</small></div>
   <div class="table-wrap"><table class="compare-table"><thead><tr><th>Metric</th><th>NES Employee</th><th>MOG Company</th></tr></thead><tbody id="compareBody"></tbody></table></div>
 </section>
+
+<div class="modal hidden" id="compareCalendarModal">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="compareCalendarTitle">
+    <div class="modal-head"><h3 id="compareCalendarTitle">Work calendar</h3><button class="x" type="button" data-close="compareCalendarModal" aria-label="Close work calendar">×</button></div>
+    <div class="field"><label for="compareCalendarBasis">Entry type</label><select id="compareCalendarBasis"></select></div>
+    <p class="small muted"><b>W</b> Work · <b>V</b> Vacation · <b>S</b> Sick · <b>PH</b> Public holiday off · <b>PHW</b> Public holiday worked · <b>OFF</b> Regular day off</p>
+    <form id="compareCalendarForm">
+      <div id="compareCalendarGrid" class="work-calendar"></div>
+      <label class="small"><input type="checkbox" id="compareUseCalendarDays"> <span id="compareUseCalendarLabel">Use calendar work days for the whole month</span></label>
+      <p id="compareCalendarHelp" class="small muted"></p>
+      <p id="compareCalendarStatus" class="small muted" role="status"></p>
+      <div class="right"><button class="btn" type="button" data-close="compareCalendarModal">Cancel</button> <button class="btn primary" type="submit">Save calendar</button></div>
+    </form>
+  </div>
+</div>
 
 <section class="page" id="page-settings">
   <div class="page-head"><div><h2>Settings</h2><p>All assumptions are editable. Changes recalculate the entire app immediately.</p></div><button class="btn green" id="saveSettingsBtn">Save settings</button></div>
   <div class="card">
     <div class="settings-group"><h3>Current contract & currency</h3><div class="settings-grid" id="settingsContract"></div></div>
     <div class="settings-group"><h3>Tax reserve</h3><div class="notice" style="margin-bottom:12px">The monthly dividend tool keeps only the 15% cumulative company-tax reserve. There is no separate operating cash buffer. Personal income and actual company/personal tax payments are managed in Tax; the comparison relief below applies only to NES vs MOG.</div><div class="settings-grid" id="settingsTax"></div></div>
-    <div class="settings-group"><h3>NES comparison</h3><div class="notice" style="margin-bottom:12px">Comparison uses one OPEX assumption only: <b>Forecast monthly non-wage OPEX</b> above (currently US$400/month). Actual work days are calculated from the 26-day baseline less annual leave and public holidays not worked.</div><div class="settings-grid" id="settingsNES"></div></div>
+    <div class="settings-group"><h3>NES comparison</h3><div class="notice" style="margin-bottom:12px">The work calendar in NES vs MOG feeds the comparison. Where holidays haven't been logged or planned, the comparison uses the annual estimate below.</div><div class="settings-grid" id="settingsNES"></div></div>
     <div class="settings-group"><h3>Tax references</h3>
       <div class="notice">Individual tax rates: <a class="source-link" target="_blank" href="https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-residency-and-tax-rates/individual-income-tax-rates">IRAS resident individual rates</a><br>
       Corporate tax / exemptions: <a class="source-link" target="_blank" href="https://www.iras.gov.sg/taxes/corporate-income-tax/basics-of-corporate-income-tax/corporate-income-tax-rate-rebates-and-tax-exemption-schemes">IRAS corporate tax and exemption schemes</a></div>
@@ -761,15 +786,78 @@ function calc(){
  const fyTaxReserveUSD=Math.max(0,fyPBT)*n(s.companyTaxReservePct);
  const forecastRevenue=n(a.sales)+remRevenue;
 
- const baseWorkDays=Math.max(0,n(s.comparisonWorkDaysPerMonth,26)*12);
- const phNotWorked=Math.max(0,n(s.nesPublicHolidays,11)-n(s.nesPublicHolidaysWorked,9));
- const work=Math.max(0,baseWorkDays-n(s.comparisonLeaveTaken,20)-phNotWorked);
- const nesGrossUSD=work*n(s.nesDayRate)+12*n(s.nesAllowance)+n(s.nesLeaveDays)*n(s.nesDayRate)+n(s.nesPublicHolidays)*n(s.nesDayRate);
+ return {a,selected,fx,salYTD,salAnnual,personalYTD,personalForecast,personalOutstandingYTD,personalReserve,
+  taxableSGD,companyTax,companyTaxUSD,taxPaid,companyTaxReserve,regDivs,declaredFY,usedDivs,
+  remainingDistributable,minCash,cashCapacity,safe:safeBefore,safeBefore,safeAfterPending,pendingRequests,currentCash,currentAR,postSnapshotDividends,afterAR,remRevenue,remSalary,remOpex,fyPBT,fyTax,fyTaxReserveUSD,forecastRevenue};
+}
+
+const comparisonDaysPerForecastMonth=26;
+function comparisonWorkMonth(key,currentMonth){
+ const rows=state.monthly.filter(r=>monthKeyFromPeriod(r.period)===key);
+ return rows.find(r=>{
+  const days=maybeNum(r.days);
+  return days!==null&&days>=0&&key<=currentMonth&&(r.closed||(key<currentMonth&&(r.comparisonDaysRecorded||maybeNum(r.recordedRevenue)!==null||days!==26)));
+ })||null;
+}
+const workCalendarCodes=new Set(["W","V","S","PH","PHW","OFF"]);
+function comparisonCalendar(key,basis){
+ return state.comparisonCalendars?.[key]?.[basis]||{};
+}
+function countCalendarDays(days){
+ const totals={work:0,vacation:0,sick:0,holidaysWorked:0,holidaysOff:0};
+ for(const code of Object.values(days)){
+  if(code==="W"||code==="PHW")totals.work++;
+  if(code==="V")totals.vacation++;
+  if(code==="S")totals.sick++;
+  if(code==="PHW")totals.holidaysWorked++;
+  if(code==="PH")totals.holidaysOff++;
+ }
+ return totals;
+}
+function calculateComparison(year=localISODate().slice(0,4)){
+ const s=state.settings,fx=Math.max(n(s.fx),.0001),today=localISODate(),currentMonth=today.slice(0,7);
+ const months=Array.from({length:12},(_,i)=>{
+  const key=`${year}-${String(i+1).padStart(2,"0")}`;
+  const row=comparisonWorkMonth(key,currentMonth),monthEnd=monthEndForKey(key);
+  const actualCalendar=comparisonCalendar(key,"actual"),plan=comparisonCalendar(key,"forecast");
+  const pastEntries=key<=currentMonth?actualCalendar.days||{}:{};
+  const calendarActual=key<=currentMonth&&(actualCalendar.useDays||Object.keys(pastEntries).length===Number(monthEnd.slice(-2)));
+  const actual=calendarActual||!!row;
+  const entries=actual?pastEntries:{...plan.days,...pastEntries};
+  const totals=countCalendarDays(entries);
+  const plannedExact=plan.useDays||Object.keys(entries).length===Number(monthEnd.slice(-2));
+  const days=actual
+   ?(calendarActual?totals.work:n(row.days))
+   :(plannedExact?totals.work:Math.max(totals.work,comparisonDaysPerForecastMonth-totals.vacation-totals.sick-totals.holidaysOff));
+  const holidayCountKnown=calendarActual||(!actual&&plannedExact)||totals.holidaysWorked>0||totals.holidaysOff>0;
+  const holidays=holidayCountKnown?Math.min(days,totals.holidaysWorked):null;
+  const mogRevenue=days*n(row?.rate,s.mogDayRate)+n(row?.service,s.serviceFee);
+  return {key,actual,days,holidays,holidaysOff:totals.holidaysOff,vacation:totals.vacation,sick:totals.sick,mogRevenue};
+ });
+ const enteredHolidays=months.reduce((total,m)=>total+(m.holidays??0),0);
+ const confirmedHolidays=months.filter(m=>m.actual).reduce((total,m)=>total+(m.holidays??0),0);
+ const unconfirmedMonths=months.filter(m=>m.holidays===null&&m.days>0).length;
+ const plannedHolidays=Math.max(0,n(s.nesPublicHolidaysWorked));
+ const holidaysPerUnknownMonth=unconfirmedMonths?Math.max(0,plannedHolidays-enteredHolidays)/unconfirmedMonths:0;
+ const nesRate=n(s.nesDayRate);
+ for(const month of months){
+  month.paidHolidayPremiumDays=month.holidays??Math.min(month.days,holidaysPerUnknownMonth);
+  month.nesDayPay=(month.days+month.paidHolidayPremiumDays+month.holidaysOff)*nesRate;
+ }
+ const actuals=months.filter(m=>m.actual);
+ const actualDays=actuals.reduce((total,m)=>total+m.days,0);
+ const forecastDays=months.filter(m=>!m.actual).reduce((total,m)=>total+m.days,0);
+ const work=actualDays+forecastDays;
+ const premiums=months.reduce((total,m)=>total+m.paidHolidayPremiumDays,0);
+ // A worked holiday has its base pay in work days. The paid holiday entitlement supplies the second day of pay.
+ const loggedHolidayDaysOff=months.reduce((total,m)=>total+m.holidaysOff,0);
+ const unworkedHolidayPayDays=Math.max(loggedHolidayDaysOff,n(s.nesPublicHolidays)-premiums);
+ const nesGrossUSD=(work+premiums+unworkedHolidayPayDays+n(s.nesLeaveDays))*nesRate+12*n(s.nesAllowance);
  const nesGrossSGD=nesGrossUSD*fx;
  const nesTax=residentTax(nesGrossSGD);
  const nesWithheld=nesGrossSGD*n(s.nesWithholdingRate);
  const nesNet=nesGrossSGD-nesTax;
- const mogGrossUSD=work*n(s.mogDayRate)+12*n(s.serviceFee);
+ const mogGrossUSD=months.reduce((total,m)=>total+m.mogRevenue,0);
  const mogGrossSGD=mogGrossUSD*fx;
  const mogSalary=12*n(s.monthlySalarySGD);
  const mogComparisonOpexSGD=12*n(s.forecastMonthlyOpexUSD)*fx;
@@ -781,10 +869,8 @@ function calc(){
  const mogValue=mogPersonalNet+mogCompanyAfter;
  const advantage=mogValue-nesNet;
 
- return {a,selected,fx,salYTD,salAnnual,personalYTD,personalForecast,personalOutstandingYTD,personalReserve,
-  taxableSGD,companyTax,companyTaxUSD,taxPaid,companyTaxReserve,regDivs,declaredFY,usedDivs,
-  remainingDistributable,minCash,cashCapacity,safe:safeBefore,safeBefore,safeAfterPending,pendingRequests,currentCash,currentAR,postSnapshotDividends,afterAR,remRevenue,remSalary,remOpex,fyPBT,fyTax,fyTaxReserveUSD,forecastRevenue,
-  baseWorkDays,phNotWorked,work,mogComparisonOpexSGD,nesGrossUSD,nesGrossSGD,nesTax,nesWithheld,nesNet,mogGrossUSD,mogGrossSGD,mogSalary,mogPBT,mogCorpTax,mogCompanyAfter,mogPersonalTax,mogPersonalNet,mogValue,advantage};
+ return {months,actualMonths:actuals.length,actualDays,forecastDays,confirmedHolidays,premiums,unworkedHolidayPayDays,work,
+  mogComparisonOpexSGD,nesGrossUSD,nesGrossSGD,nesTax,nesWithheld,nesNet,mogGrossUSD,mogGrossSGD,mogSalary,mogPBT,mogCorpTax,mogCompanyAfter,mogPersonalTax,mogPersonalNet,mogValue,advantage};
 }
 
 function monthKeyFromPeriod(p){return String(p||"").slice(0,7)}
@@ -909,7 +995,7 @@ function renderCompanyTaxSummary(){
 function renderAll(){
  const c=calc();
  renderMonthSelect();
- if(!c.missing){renderDashboard(c);renderDividends(c);renderCompare(c);renderHomeControl(c)}
+ if(!c.missing){renderDashboard(c);renderDividends(c);renderCompare();renderHomeControl(c)}
  renderMonthly();renderActuals();renderSettings();renderStorage();
  document.getElementById("monthPill").textContent=c.missing?"No month":fmtDate(c.selected);
  saveState();
@@ -1026,22 +1112,35 @@ function renderDividends(c){
  document.getElementById("divRecon").textContent=fmtUSD(diff);
  const card=document.getElementById("divReconCard");card.className="card metric "+(Math.abs(diff)<.01?"highlight":"warn");
 }
-function renderCompare(c){
+let selectedComparisonYear="";
+function renderCompare(){
+ const currentYear=localISODate().slice(0,4),yearSelect=document.getElementById("compareYear");
+ const storedYears=[...state.monthly.map(r=>monthKeyFromPeriod(r.period)),...Object.keys(state.comparisonCalendars||{})]
+  .map(key=>key.slice(0,4)).filter(year=>/^\d{4}$/.test(year));
+ const years=[...new Set([currentYear,String(Number(currentYear)+1),...storedYears])].sort().reverse();
+ const year=years.includes(selectedComparisonYear)?selectedComparisonYear:currentYear;
+ yearSelect.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join("");
+ yearSelect.value=year;
+ const c=calculateComparison(year),s=state.settings;
  const advantagePct=c.nesNet?c.advantage/c.nesNet:0;
  document.getElementById("compareCards").innerHTML=[
-  metric("NES after-tax value",fmtSGD(c.nesNet),`Gross ${fmtSGD(c.nesGrossSGD)}`),
-  metric("MOG after-tax economic value",fmtSGD(c.mogValue),`Personal net + after-tax company profit`),
-  metric("MOG advantage",fmtSGD(c.advantage),fmtPct(advantagePct),c.advantage>=0?"highlight":"danger")
+  metric("NES after-tax estimate",fmtSGD(c.nesNet,2),`Gross ${fmtSGD(c.nesGrossSGD)}`),
+  metric("MOG after-tax estimate",fmtSGD(c.mogValue,2),"Personal net + after-tax company profit"),
+  metric("Estimated MOG advantage",fmtSGD(c.advantage,2),c.nesNet?fmtPct(advantagePct):"",c.advantage>=0?"highlight":"danger")
  ].join("");
+ document.getElementById("compareWorkNote").textContent=`${c.actualDays} actual work days across ${c.actualMonths} months + ${c.forecastDays} forecast work days. Open a month to log your days or make a plan. Forecasts start at 26 days per month and account for planned time off. Each holiday worked adds one extra NES day of pay.`;
+ document.getElementById("compareMonths").innerHTML=c.months.map(m=>{
+  const month=fmtMonth(m.key+"-01");
+  const holidays=m.holidays??`${Number(m.paidHolidayPremiumDays.toFixed(2))} est.`;
+  return `<tr><td><button type="button" class="btn small" data-work-calendar="${m.key}" aria-label="Open ${month} work calendar">${month}</button></td><td>${m.actual?"Actual":"Forecast"}</td><td>${m.days}</td><td>${m.vacation}</td><td>${m.sick}</td><td>${holidays}</td><td>${m.holidaysOff}</td><td>${fmtUSD(m.mogRevenue,2)}</td><td>${fmtUSD(m.nesDayPay,2)}</td></tr>`;
+ }).join("");
  const rows=[
-  ["Baseline work days (26 × 12)",c.baseWorkDays,c.baseWorkDays,"num"],
-  ["Annual leave taken",state.settings.comparisonLeaveTaken,state.settings.comparisonLeaveTaken,"num"],
-  ["Public holidays worked",`${state.settings.nesPublicHolidaysWorked} of ${state.settings.nesPublicHolidays}`,`${state.settings.nesPublicHolidaysWorked} of ${state.settings.nesPublicHolidays}`],
-  ["Actual work days / year",c.work,c.work,"num"],
-  ["Day rate",fmtUSD(state.settings.nesDayRate),fmtUSD(state.settings.mogDayRate)],
-  ["Monthly allowance",fmtUSD(state.settings.nesAllowance),fmtUSD(state.settings.serviceFee)],
-  ["Paid annual-leave entitlement",state.settings.nesLeaveDays,0,"num"],
-  ["Paid PH entitlement",state.settings.nesPublicHolidays,0,"num"],
+  ["Total work days",c.work,c.work],
+  ["Day rate / forecast MOG day rate",fmtUSD(s.nesDayRate,2),fmtUSD(s.mogDayRate,2)],
+  ["Monthly allowance / forecast MOG service fee",fmtUSD(s.nesAllowance,2),fmtUSD(s.serviceFee,2)],
+  ["Paid annual-leave entitlement (days)",s.nesLeaveDays,"—"],
+  ["Extra pay for holidays worked (days)",`${Number(c.premiums.toFixed(2))} (${c.confirmedHolidays} confirmed)`,"—"],
+  ["Paid holidays off incl. remaining entitlement (days)",Number(c.unworkedHolidayPayDays.toFixed(2)),"—"],
   ["Gross annual compensation / revenue",fmtUSD(c.nesGrossUSD),fmtUSD(c.mogGrossUSD)],
   ["Gross annual S$",fmtSGD(c.nesGrossSGD),fmtSGD(c.mogGrossSGD)],
   ["Salary to Shaun",fmtSGD(0),fmtSGD(c.mogSalary)],
@@ -1050,12 +1149,69 @@ function renderCompare(c){
   ["Estimated company tax",fmtSGD(0),fmtSGD(c.mogCorpTax)],
   ["Company after-tax profit",fmtSGD(0),fmtSGD(c.mogCompanyAfter)],
   ["Estimated personal tax",fmtSGD(c.nesTax),fmtSGD(c.mogPersonalTax)],
-  ["NES 18% withholding",fmtSGD(c.nesWithheld),fmtSGD(0)],
+  [`NES withholding (${fmtPct(s.nesWithholdingRate,1)})`,fmtSGD(c.nesWithheld),fmtSGD(0)],
   ["NES refund / (extra tax due)",fmtSGD(c.nesWithheld-c.nesTax),fmtSGD(0)],
   ["Personal net",fmtSGD(c.nesNet),fmtSGD(c.mogPersonalNet)],
   ["Total after-tax economic value",fmtSGD(c.nesNet),fmtSGD(c.mogValue)]
  ];
  document.getElementById("compareBody").innerHTML=rows.map((r,i)=>`<tr class="${i===rows.length-1?"compare-win":""}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+}
+let comparisonCalendarKey="";
+function openWorkCalendar(key){
+ comparisonCalendarKey=key;
+ const today=localISODate(),currentMonth=today.slice(0,7);
+ const selector=document.getElementById("compareCalendarBasis");
+ selector.innerHTML=key<=currentMonth?'<option value="actual">Actual</option><option value="forecast">Plan</option>':'<option value="forecast">Plan</option>';
+ selector.value=key<currentMonth||state.comparisonCalendars?.[key]?.actual||comparisonWorkMonth(key,currentMonth)?"actual":"forecast";
+ document.getElementById("compareCalendarTitle").textContent=fmtMonth(key+"-01")+" work calendar";
+ renderWorkCalendar();
+ document.getElementById("compareCalendarModal").classList.remove("hidden");
+ selector.focus();
+}
+function renderWorkCalendar(){
+ const key=comparisonCalendarKey,basis=document.getElementById("compareCalendarBasis").value;
+ const saved=comparisonCalendar(key,basis),today=localISODate(),monthEnd=monthEndForKey(key);
+ const [year,month]=key.split("-").map(Number),leading=(new Date(Date.UTC(year,month-1,1)).getUTCDay()+6)%7;
+ const headers=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(day=>`<div class="small work-calendar-weekday">${day}</div>`);
+ const days=Array.from({length:Number(monthEnd.slice(-2))},(_,i)=>{
+  const day=String(i+1).padStart(2,"0"),date=key+"-"+day;
+  const disabled=basis==="actual"&&date>today?"disabled":"";
+  const code=esc(saved.days?.[day]??"");
+  return `<label class="work-calendar-day"><span>${i+1}</span><input aria-label="${fmtDate(date)} status" data-work-day="${day}" data-status="${code}" value="${code}" maxlength="3" autocapitalize="characters" autocomplete="off" spellcheck="false" ${disabled}></label>`;
+ });
+ document.getElementById("compareCalendarGrid").innerHTML=[...headers,...Array(leading).fill("<div></div>"),...days].join("");
+ const exact=document.getElementById("compareUseCalendarDays");
+ exact.disabled=basis==="actual"&&monthEnd>today;
+ exact.checked=Boolean(saved.useDays)&&!exact.disabled;
+ document.getElementById("compareUseCalendarLabel").textContent=basis==="actual"?"Use logged W and PHW as the full month's actual work days":"Use planned W and PHW as the full month's forecast work days";
+ document.getElementById("compareCalendarHelp").textContent=basis==="actual"
+  ?"Use this option when your month is complete. Until then, you can log individual days and the comparison can still use the work days from Monthly Control."
+  :"For a partial plan, vacation, sick days and holidays off reduce the 26-day forecast. Use the full-month option when you've planned all your work days.";
+ document.getElementById("compareCalendarStatus").textContent="";
+}
+function saveWorkCalendar(form){
+ const key=comparisonCalendarKey,basis=document.getElementById("compareCalendarBasis").value;
+ const days={};
+ for(const input of form.querySelectorAll("[data-work-day]:enabled")){
+  const code=input.value.trim().toUpperCase();
+  if(code&&!workCalendarCodes.has(code)){
+   document.getElementById("compareCalendarStatus").textContent=`Day ${Number(input.dataset.workDay)} needs W, V, S, PH, PHW, OFF, or a blank.`;
+   input.focus();
+   return;
+  }
+  if(code)days[input.dataset.workDay]=code;
+ }
+ const useDays=document.getElementById("compareUseCalendarDays").checked;
+ state.comparisonCalendars??={};
+ const record={...state.comparisonCalendars[key]};
+ if(useDays||Object.keys(days).length)record[basis]={days,useDays};
+ else delete record[basis];
+ if(Object.keys(record).length)state.comparisonCalendars[key]=record;
+ else delete state.comparisonCalendars[key];
+ saveState();
+ document.getElementById("compareCalendarModal").classList.add("hidden");
+ renderCompare();
+ document.querySelector(`[data-work-calendar="${key}"]`)?.focus();
 }
 const settingDefs={
  contract:[
@@ -1070,8 +1226,8 @@ const settingDefs={
  ],
  nes:[
   ["nesWithholdingRate","NES historical withholding rate","percent","0.01"],["nesDayRate","NES old day rate — USD","number","0.01"],["nesAllowance","NES monthly allowance — USD","number","0.01"],
-  ["comparisonWorkDaysPerMonth","Baseline work days / month","number","1"],["comparisonLeaveTaken","Annual leave actually taken — working days","number","1"],["nesLeaveDays","NES paid annual leave entitlement","number","1"],
-  ["nesPublicHolidays","Singapore PH entitlement — days","number","1"],["nesPublicHolidaysWorked","Public holidays actually worked","number","1"]
+  ["nesLeaveDays","NES paid annual leave entitlement","number","1"],
+  ["nesPublicHolidays","NES paid public holiday entitlement — days","number","1"],["nesPublicHolidaysWorked","Estimated public holidays worked per year","number","1"]
  ]
 };
 function settingField(def){
@@ -1094,7 +1250,7 @@ function renderStorage(){
 }
 
 
-function hasFinanceData(){return !!(state.actuals?.length||state.monthly?.length||state.dividends?.length||state.currentBank||Object.keys(state.personalTax?.years||{}).length);}
+function hasFinanceData(){return !!(state.actuals?.length||state.monthly?.length||state.dividends?.length||state.currentBank||Object.keys(state.personalTax?.years||{}).length||Object.keys(state.comparisonCalendars||{}).length);}
 function setCloudPill(text,kind=""){
  const p=document.getElementById("cloudPill");if(!p)return;p.textContent=text;p.className="cloud-pill"+(kind?" "+kind:"");
 }
@@ -1449,7 +1605,7 @@ function renderDashboard(c){
  document.getElementById("reconciliation").innerHTML=`<div class="notice"><b>Monthly forecast:</b> Income and salary belong to the work month, even when they settle early the following month. Only payments not yet included in bank balances adjust forecast cash. Other cash movements are an inferred reconciliation, not verified itemised expenses. The 15% reserve rule is unchanged.</div>`;renderProposal();
 }
 function renderAll(){
- const c=calc();renderMonthSelect();if(!c.missing){renderDashboard(c);renderDividends(c);renderCompare(c)}renderHomeControl();renderMonthly();renderActuals();renderSettings();renderStorage();renderPersonalTax();document.getElementById("monthPill").textContent=fmtMonth((state.settings.controlMonth||openMonthKey())+"-01");saveState();
+ const c=calc();renderMonthSelect();if(!c.missing){renderDashboard(c);renderDividends(c)}renderHomeControl();renderCompare();renderMonthly();renderActuals();renderSettings();renderStorage();renderPersonalTax();document.getElementById("monthPill").textContent=fmtMonth((state.settings.controlMonth||openMonthKey())+"-01");saveState();
 }
 function showPage(name){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
@@ -1479,6 +1635,14 @@ document.getElementById('saveTaxPaidBtn').addEventListener('click',saveTaxPaid);
 for(const id of Object.keys(personalTaxFields))document.getElementById(id).addEventListener('input',()=>renderPersonalTaxResults(readPersonalTaxForm()));
 document.getElementById("dashboardMonth").addEventListener("change",e=>{state.settings.selectedMonthEnd=e.target.value;renderAll()});
 document.getElementById("controlMonth").addEventListener("change",e=>{editingClosedMonthKey="";state.settings.controlMonth=e.target.value;renderAll()});
+document.getElementById("compareYear").addEventListener("change",e=>{selectedComparisonYear=e.target.value;renderCompare()});
+document.getElementById("compareMonths").addEventListener("click",e=>{
+ const key=e.target.closest("[data-work-calendar]")?.dataset.workCalendar;
+ if(key)openWorkCalendar(key);
+});
+document.getElementById("compareCalendarBasis").addEventListener("change",renderWorkCalendar);
+document.getElementById("compareCalendarGrid").addEventListener("input",e=>{e.target.dataset.status=e.target.value.trim().toUpperCase()});
+document.getElementById("compareCalendarForm").addEventListener("submit",e=>{e.preventDefault();saveWorkCalendar(e.currentTarget)});
 document.getElementById("saveHomeMonthBtn").addEventListener("click",saveHomeMonth);
 document.getElementById("saveHomeBankBtn").addEventListener("click",saveHomeBank);
 document.getElementById("homeCreateRequestBtn").addEventListener("click",createHomeDividendRequest);
@@ -1501,6 +1665,7 @@ document.getElementById("monthlyBody").addEventListener("change",e=>{
  const el=e.target,idx=el.dataset.midx;if(idx===undefined)return;
  const key=el.dataset.key;
  state.monthly[idx][key]=(key==="notes"||key==="salaryPaidDate")?el.value:maybeNum(el.value);
+ if(key==="days")state.monthly[idx].comparisonDaysRecorded=el.value!=="";
  renderAll();
 });
 document.getElementById("monthlyBody").addEventListener("click",e=>{
@@ -1638,7 +1803,7 @@ document.getElementById("exportSummaryBtn").addEventListener("click",()=>{
   ["MOG Finance Summary",fmtDate(c.selected)],["Revenue YTD USD",a.sales],["Profit YTD USD",a.profit],["Cash USD",a.cash],["Accounts Receivable USD",a.ar],
   ["Dividends YTD USD",c.usedDivs],["Estimated Actual Company Tax YTD S$",c.companyTax],["15% Company Tax Pot USD",c.companyTaxReserve],["Minimum Cash Retain USD",c.minCash],
   ["Safe Additional Dividend USD",c.safe],["Potential After A/R USD",c.afterAR],["Personal salary YTD S$",personalSummary.valid?personalSummary.salaryYTD:""],["Personal Tax Accrued YTD S$",personalSummary.valid?personalSummary.taxYTD:""],
-  ["Forecast Annual Personal Tax S$",personalSummary.valid?personalSummary.taxAnnual:""],["Personal Tax Still Payable S$",personalSummary.valid?personalSummary.annualUnpaid:""],["Personal Cash Set Aside S$",personalSummary.valid?personalSummary.saved??"":""],["Personal Year-End Savings Shortfall S$",personalSummary.valid?personalSummary.yearEndTopUp??"":""],["MOG Advantage vs NES S$",c.advantage]
+  ["Forecast Annual Personal Tax S$",personalSummary.valid?personalSummary.taxAnnual:""],["Personal Tax Still Payable S$",personalSummary.valid?personalSummary.annualUnpaid:""],["Personal Cash Set Aside S$",personalSummary.valid?personalSummary.saved??"":""],["Personal Year-End Savings Shortfall S$",personalSummary.valid?personalSummary.yearEndTopUp??"":""],["MOG Advantage vs NES S$",calculateComparison().advantage]
  ];
  downloadBlob(rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n"),`MOG_Finance_Summary_${c.selected}.csv`,"text/csv");
 });

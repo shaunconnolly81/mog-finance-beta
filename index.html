@@ -554,7 +554,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
   <div class="grid grid-3" id="compareCards"></div>
   <div class="section-title"><h3>Work days and public holidays</h3></div>
   <p class="small muted" id="compareWorkNote"></p>
-  <div class="table-wrap"><table class="compare-table"><thead><tr><th>Work month</th><th>Basis</th><th>Work days</th><th>Vacation</th><th>Sick</th><th>Holidays worked</th><th>Holidays off</th><th>MOG work revenue</th><th>NES work and holiday pay</th></tr></thead><tbody id="compareMonths"></tbody></table></div>
+  <div class="table-wrap"><table class="compare-table"><thead><tr><th>Work month</th><th>Basis</th><th>Work days</th><th>Vacation</th><th>Sick</th><th>Holidays worked</th><th>Holidays off</th><th>MOG work revenue</th><th>NES work, leave and holiday pay</th></tr></thead><tbody id="compareMonths"></tbody></table></div>
   <div class="section-title"><h3>Full-year comparison</h3><small>Tax, rates and costs use the comparison assumptions in Settings</small></div>
   <div class="table-wrap"><table class="compare-table"><thead><tr><th>Metric</th><th>NES Employee</th><th>MOG Company</th></tr></thead><tbody id="compareBody"></tbody></table></div>
 </section>
@@ -840,10 +840,16 @@ function calculateComparison(year=localISODate().slice(0,4)){
  const plannedHolidays=Math.max(0,n(s.nesPublicHolidaysWorked));
  const holidaysPerUnknownMonth=unconfirmedMonths?Math.max(0,plannedHolidays-enteredHolidays)/unconfirmedMonths:0;
  const nesRate=n(s.nesDayRate);
+ const nesLeaveEntitlement=Math.max(0,n(s.nesLeaveDays,14));
+ let nesLeaveRemaining=nesLeaveEntitlement;
  for(const month of months){
   month.paidHolidayPremiumDays=month.holidays??Math.min(month.days,holidaysPerUnknownMonth);
-  month.nesDayPay=(month.days+month.paidHolidayPremiumDays+month.holidaysOff)*nesRate;
+  month.nesPaidLeave=Math.min(month.vacation,nesLeaveRemaining);
+  nesLeaveRemaining-=month.nesPaidLeave;
+  month.nesDayPay=(month.days+month.paidHolidayPremiumDays+month.holidaysOff+month.nesPaidLeave)*nesRate;
  }
+ const vacationDays=months.reduce((total,month)=>total+month.vacation,0);
+ const nesPaidLeave=nesLeaveEntitlement-nesLeaveRemaining;
  const actuals=months.filter(m=>m.actual);
  const actualDays=actuals.reduce((total,m)=>total+m.days,0);
  const forecastDays=months.filter(m=>!m.actual).reduce((total,m)=>total+m.days,0);
@@ -852,7 +858,7 @@ function calculateComparison(year=localISODate().slice(0,4)){
  // A worked holiday has its base pay in work days. The paid holiday entitlement supplies the second day of pay.
  const loggedHolidayDaysOff=months.reduce((total,m)=>total+m.holidaysOff,0);
  const unworkedHolidayPayDays=Math.max(loggedHolidayDaysOff,n(s.nesPublicHolidays)-premiums);
- const nesGrossUSD=(work+premiums+unworkedHolidayPayDays+n(s.nesLeaveDays))*nesRate+12*n(s.nesAllowance);
+ const nesGrossUSD=(work+premiums+unworkedHolidayPayDays+nesPaidLeave)*nesRate+12*n(s.nesAllowance);
  const nesGrossSGD=nesGrossUSD*fx;
  const nesTax=residentTax(nesGrossSGD);
  const nesWithheld=nesGrossSGD*n(s.nesWithholdingRate);
@@ -869,7 +875,7 @@ function calculateComparison(year=localISODate().slice(0,4)){
  const mogValue=mogPersonalNet+mogCompanyAfter;
  const advantage=mogValue-nesNet;
 
- return {months,actualMonths:actuals.length,actualDays,forecastDays,confirmedHolidays,premiums,unworkedHolidayPayDays,work,
+ return {months,actualMonths:actuals.length,actualDays,forecastDays,confirmedHolidays,premiums,unworkedHolidayPayDays,work,vacationDays,nesLeaveEntitlement,nesPaidLeave,
   mogComparisonOpexSGD,nesGrossUSD,nesGrossSGD,nesTax,nesWithheld,nesNet,mogGrossUSD,mogGrossSGD,mogSalary,mogPBT,mogCorpTax,mogCompanyAfter,mogPersonalTax,mogPersonalNet,mogValue,advantage};
 }
 
@@ -1132,13 +1138,15 @@ function renderCompare(){
  document.getElementById("compareMonths").innerHTML=c.months.map(m=>{
   const month=fmtMonth(m.key+"-01");
   const holidays=m.holidays??`${Number(m.paidHolidayPremiumDays.toFixed(2))} est.`;
-  return `<tr><td><button type="button" class="btn small" data-work-calendar="${m.key}" aria-label="Open ${month} work calendar">${month}</button></td><td>${m.actual?"Actual":"Forecast"}</td><td>${m.days}</td><td>${m.vacation}</td><td>${m.sick}</td><td>${holidays}</td><td>${m.holidaysOff}</td><td>${fmtUSD(m.mogRevenue,2)}</td><td>${fmtUSD(m.nesDayPay,2)}</td></tr>`;
+  const vacation=m.vacation?`${m.vacation}<div class="small muted">${m.nesPaidLeave} paid by NES</div>`:0;
+  return `<tr><td><button type="button" class="btn small" data-work-calendar="${m.key}" aria-label="Open ${month} work calendar">${month}</button></td><td>${m.actual?"Actual":"Forecast"}</td><td>${m.days}</td><td>${vacation}</td><td>${m.sick}</td><td>${holidays}</td><td>${m.holidaysOff}</td><td>${fmtUSD(m.mogRevenue,2)}</td><td>${fmtUSD(m.nesDayPay,2)}</td></tr>`;
  }).join("");
  const rows=[
   ["Total work days",c.work,c.work],
   ["Day rate / forecast MOG day rate",fmtUSD(s.nesDayRate,2),fmtUSD(s.mogDayRate,2)],
   ["Monthly allowance / forecast MOG service fee",fmtUSD(s.nesAllowance,2),fmtUSD(s.serviceFee,2)],
-  ["Paid annual-leave entitlement (days)",s.nesLeaveDays,"—"],
+  ["Paid vacation days",`${c.nesPaidLeave} of ${c.nesLeaveEntitlement}`,0],
+  ["Unpaid vacation days",c.vacationDays-c.nesPaidLeave,c.vacationDays],
   ["Extra pay for holidays worked (days)",`${Number(c.premiums.toFixed(2))} (${c.confirmedHolidays} confirmed)`,"—"],
   ["Paid holidays off incl. remaining entitlement (days)",Number(c.unworkedHolidayPayDays.toFixed(2)),"—"],
   ["Gross annual compensation / revenue",fmtUSD(c.nesGrossUSD),fmtUSD(c.mogGrossUSD)],

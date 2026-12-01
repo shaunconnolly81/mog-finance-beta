@@ -58,7 +58,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th{background:#eef4f8;c
 .work-calendar-day input{width:100%;min-width:0;padding:4px 1px;text-align:center;text-transform:uppercase}
 .work-calendar-weekday{text-align:center;font-weight:700}
 .work-calendar-day:has(input[data-status="W"]),.work-calendar-day:has(input[data-status="PHW"]){background:var(--greenbg)}
-.work-calendar-day:has(input[data-status="V"]),.work-calendar-day:has(input[data-status="S"]){background:var(--amberbg)}
+.work-calendar-day:has(input[data-status="AL"]),.work-calendar-day:has(input[data-status="S"]){background:var(--amberbg)}
 .settings-group{margin-bottom:20px}.settings-group h3{margin:0 0 12px;font-size:16px}.settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 .big-number{font-size:34px;font-weight:800;letter-spacing:-.03em}.muted{color:var(--muted)}.small{font-size:12px}
 .hr{height:1px;background:var(--border);margin:18px 0}
@@ -554,7 +554,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
   <div class="grid grid-3" id="compareCards"></div>
   <div class="section-title"><h3>Work days and public holidays</h3></div>
   <p class="small muted" id="compareWorkNote"></p>
-  <div class="table-wrap"><table class="compare-table"><thead><tr><th>Work month</th><th>Basis</th><th>Work days</th><th>Vacation</th><th>Sick</th><th>Holidays worked</th><th>Holidays off</th><th>MOG work revenue</th><th>NES work, leave and holiday pay</th></tr></thead><tbody id="compareMonths"></tbody></table></div>
+  <div class="table-wrap"><table class="compare-table"><thead><tr><th>Work month</th><th>Basis</th><th>Work days</th><th>Annual leave</th><th>Sick</th><th>Holidays worked</th><th>Holidays off</th><th>MOG work revenue</th><th>NES work, leave and holiday pay</th></tr></thead><tbody id="compareMonths"></tbody></table></div>
   <div class="section-title"><h3>Full-year comparison</h3><small>Tax, rates and costs use the comparison assumptions in Settings</small></div>
   <div class="table-wrap"><table class="compare-table"><thead><tr><th>Metric</th><th>NES Employee</th><th>MOG Company</th></tr></thead><tbody id="compareBody"></tbody></table></div>
 </section>
@@ -563,7 +563,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="compareCalendarTitle">
     <div class="modal-head"><h3 id="compareCalendarTitle">Work calendar</h3><button class="x" type="button" data-close="compareCalendarModal" aria-label="Close work calendar">×</button></div>
     <div class="field"><label for="compareCalendarBasis">Entry type</label><select id="compareCalendarBasis"></select></div>
-    <p class="small muted"><b>W</b> Work · <b>V</b> Vacation · <b>S</b> Sick · <b>PH</b> Public holiday off · <b>PHW</b> Public holiday worked · <b>OFF</b> Regular day off</p>
+    <p class="small muted"><b>W</b> Work · <b>AL</b> Annual leave · <b>S</b> Sick · <b>PH</b> Public holiday off · <b>PHW</b> Public holiday worked · <b>OFF</b> Regular day off</p>
     <form id="compareCalendarForm">
       <div id="compareCalendarGrid" class="work-calendar"></div>
       <label class="small"><input type="checkbox" id="compareUseCalendarDays"> <span id="compareUseCalendarLabel">Use calendar work days for the whole month</span></label>
@@ -799,7 +799,11 @@ function comparisonWorkMonth(key,currentMonth){
   return days!==null&&days>=0&&key<=currentMonth&&(r.closed||(key<currentMonth&&(r.comparisonDaysRecorded||maybeNum(r.recordedRevenue)!==null||days!==26)));
  })||null;
 }
-const workCalendarCodes=new Set(["W","V","S","PH","PHW","OFF"]);
+const workCalendarCodes=new Set(["W","AL","S","PH","PHW","OFF"]);
+function normalizeWorkCalendarCode(value){
+ const code=String(value??"").trim().toUpperCase();
+ return code==="V"?"AL":code;
+}
 function comparisonCalendar(key,basis){
  return state.comparisonCalendars?.[key]?.[basis]||{};
 }
@@ -807,7 +811,7 @@ function countCalendarDays(days){
  const totals={work:0,vacation:0,sick:0,holidaysWorked:0,holidaysOff:0};
  for(const code of Object.values(days)){
   if(code==="W"||code==="PHW")totals.work++;
-  if(code==="V")totals.vacation++;
+  if(normalizeWorkCalendarCode(code)==="AL")totals.vacation++;
   if(code==="S")totals.sick++;
   if(code==="PHW")totals.holidaysWorked++;
   if(code==="PH")totals.holidaysOff++;
@@ -1145,8 +1149,8 @@ function renderCompare(){
   ["Total work days",c.work,c.work],
   ["Day rate / forecast MOG day rate",fmtUSD(s.nesDayRate,2),fmtUSD(s.mogDayRate,2)],
   ["Monthly allowance / forecast MOG service fee",fmtUSD(s.nesAllowance,2),fmtUSD(s.serviceFee,2)],
-  ["Paid vacation days",`${c.nesPaidLeave} of ${c.nesLeaveEntitlement}`,0],
-  ["Unpaid vacation days",c.vacationDays-c.nesPaidLeave,c.vacationDays],
+  ["Paid annual leave days",`${c.nesPaidLeave} of ${c.nesLeaveEntitlement}`,0],
+  ["Unpaid annual leave days",c.vacationDays-c.nesPaidLeave,c.vacationDays],
   ["Extra pay for holidays worked (days)",`${Number(c.premiums.toFixed(2))} (${c.confirmedHolidays} confirmed)`,"—"],
   ["Paid holidays off incl. remaining entitlement (days)",Number(c.unworkedHolidayPayDays.toFixed(2)),"—"],
   ["Gross annual compensation / revenue",fmtUSD(c.nesGrossUSD),fmtUSD(c.mogGrossUSD)],
@@ -1184,7 +1188,7 @@ function renderWorkCalendar(){
  const days=Array.from({length:Number(monthEnd.slice(-2))},(_,i)=>{
   const day=String(i+1).padStart(2,"0"),date=key+"-"+day;
   const disabled=basis==="actual"&&date>today?"disabled":"";
-  const code=esc(saved.days?.[day]??"");
+  const code=esc(normalizeWorkCalendarCode(saved.days?.[day]));
   return `<label class="work-calendar-day"><span>${i+1}</span><input aria-label="${fmtDate(date)} status" data-work-day="${day}" data-status="${code}" value="${code}" maxlength="3" autocapitalize="characters" autocomplete="off" spellcheck="false" ${disabled}></label>`;
  });
  document.getElementById("compareCalendarGrid").innerHTML=[...headers,...Array(leading).fill("<div></div>"),...days].join("");
@@ -1194,16 +1198,16 @@ function renderWorkCalendar(){
  document.getElementById("compareUseCalendarLabel").textContent=basis==="actual"?"Use logged W and PHW as the full month's actual work days":"Use planned W and PHW as the full month's forecast work days";
  document.getElementById("compareCalendarHelp").textContent=basis==="actual"
   ?"Use this option when your month is complete. Until then, you can log individual days and the comparison can still use the work days from Monthly Control."
-  :"For a partial plan, vacation, sick days and holidays off reduce the 26-day forecast. Use the full-month option when you've planned all your work days.";
+  :"For a partial plan, annual leave, sick days and holidays off reduce the 26-day forecast. Use the full-month option when you've planned all your work days.";
  document.getElementById("compareCalendarStatus").textContent="";
 }
 function saveWorkCalendar(form){
  const key=comparisonCalendarKey,basis=document.getElementById("compareCalendarBasis").value;
  const days={};
  for(const input of form.querySelectorAll("[data-work-day]:enabled")){
-  const code=input.value.trim().toUpperCase();
+  const code=normalizeWorkCalendarCode(input.value);
   if(code&&!workCalendarCodes.has(code)){
-   document.getElementById("compareCalendarStatus").textContent=`Day ${Number(input.dataset.workDay)} needs W, V, S, PH, PHW, OFF, or a blank.`;
+   document.getElementById("compareCalendarStatus").textContent=`Day ${Number(input.dataset.workDay)} needs W, AL, S, PH, PHW, OFF, or a blank.`;
    input.focus();
    return;
   }
@@ -1649,7 +1653,7 @@ document.getElementById("compareMonths").addEventListener("click",e=>{
  if(key)openWorkCalendar(key);
 });
 document.getElementById("compareCalendarBasis").addEventListener("change",renderWorkCalendar);
-document.getElementById("compareCalendarGrid").addEventListener("input",e=>{e.target.dataset.status=e.target.value.trim().toUpperCase()});
+document.getElementById("compareCalendarGrid").addEventListener("input",e=>{e.target.dataset.status=normalizeWorkCalendarCode(e.target.value)});
 document.getElementById("compareCalendarForm").addEventListener("submit",e=>{e.preventDefault();saveWorkCalendar(e.currentTarget)});
 document.getElementById("saveHomeMonthBtn").addEventListener("click",saveHomeMonth);
 document.getElementById("saveHomeBankBtn").addEventListener("click",saveHomeBank);

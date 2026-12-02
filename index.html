@@ -376,7 +376,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
         <div class="panel-title"><h3>Monthly input</h3><span id="homeEditHint" class="small muted"></span></div>
         <div class="home-form-grid">
           <div class="field"><label>Days worked</label><input id="homeDays" type="number" min="0" step="1"></div>
-          <div class="field"><label>Calculated work income — US$</label><input id="homeCalculatedIncome" type="text" readonly></div>
+          <div class="field"><label id="homeWorkIncomeLabel" for="homeCalculatedIncome">Calculated work income — US$</label><input id="homeCalculatedIncome" type="text" readonly><div class="small muted hidden" id="homeWorkIncomeNote"></div></div>
           <div class="field extra-income-field"><label>Extra NES reimbursement / payment</label><div class="money-combo"><input id="homeExtraIncome" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"><select id="homeExtraCurrency" aria-label="Additional NES payment currency"><option value="USD">USD</option><option value="SGD">SGD</option></select></div></div>
           <div class="field"><label id="homeSalaryLabel" for="homeSalaryUSD">Salary paid — US$</label><input id="homeSalaryUSD" type="number" inputmode="decimal" min="0" step="0.01"><div id="homeSalaryEstimateNote" class="small muted"></div></div>
           <div class="field" id="homeForecastFXField"><label for="homeForecastFX">Forecast FX — S$ per US$1</label><input id="homeForecastFX" type="number" inputmode="decimal" min="0.0001" step="0.0001"><div class="small muted">Uses your planning rate; update it for this forecast.</div></div>
@@ -729,7 +729,10 @@ function corpTaxSGD(taxable){
  const rebate=Math.min(tax*n(state.settings.corpRebatePct),n(state.settings.corpRebateCapSGD));
  return Math.max(0,tax-rebate);
 }
-function revenueUsed(row){const rec=maybeNum(row.recordedRevenue);return rec!==null?rec:n(row.days)*n(row.rate)+n(row.service)}
+function revenueUsed(row){
+ const invoice=mogServiceInvoice(monthKeyFromPeriod(row.period));
+ return invoice?.revenueUSD??maybeNum(row.recordedRevenue)??(n(row.days)*n(row.rate)+n(row.service));
+}
 function salaryUSD(row){const val=maybeNum(row.salaryUSD);return val!==null?val:n(row.salarySGD)/Math.max(n(state.settings.fx),.0001)}
 function rowOpex(row){const actual=maybeNum(row.actualOpexUSD);if(actual!==null)return actual;const val=maybeNum(row.opexForecast);return val!==null?val:n(state.settings.forecastMonthlyOpexUSD)}
 function latestActual(){
@@ -816,6 +819,11 @@ function normalizeWorkCalendarCode(value){
 function comparisonCalendar(key,basis){
  return state.comparisonCalendars?.[key]?.[basis]||{};
 }
+function mogServiceInvoice(key){
+ const saved=comparisonCalendar(key,"actual");
+ const billedDays=maybeNum(saved.billedDays),revenueUSD=maybeNum(saved.invoicedUSD);
+ return billedDays!==null&&billedDays>=0&&revenueUSD!==null&&revenueUSD>=0?{billedDays,revenueUSD}:null;
+}
 function countCalendarDays(days){
  const totals={work:0,vacation:0,sick:0,holidaysWorked:0,holidaysOff:0};
  for(const code of Object.values(days)){
@@ -844,9 +852,9 @@ function calculateComparison(year=localISODate().slice(0,4)){
    :(plannedExact?totals.work:Math.max(totals.work,comparisonDaysPerForecastMonth-totals.vacation-totals.sick-totals.holidaysOff));
   const holidayCountKnown=calendarActual||(!actual&&plannedExact)||totals.holidaysWorked>0||totals.holidaysOff>0;
   const holidays=holidayCountKnown?Math.min(days,totals.holidaysWorked):null;
-  const invoiceDays=maybeNum(actualCalendar.billedDays);
+  const invoice=mogServiceInvoice(key),invoiceDays=invoice?.billedDays??null;
   const billedDays=invoiceDays??(actual?maybeNum(row?.days):null);
-  const recordedRevenue=maybeNum(actualCalendar.invoicedUSD)??(actual?maybeNum(row?.recordedRevenue):null);
+  const recordedRevenue=invoice?.revenueUSD??(actual?maybeNum(row?.recordedRevenue):null);
   const mogRevenue=recordedRevenue??((billedDays??days)*n(row?.rate,s.mogDayRate)+n(row?.service,s.serviceFee));
   const salary=maybeNum(row?.salarySGD)??n(s.monthlySalarySGD);
   const opex=maybeNum(row?.actualOpexUSD)??n(s.forecastMonthlyOpexUSD);
@@ -1464,7 +1472,12 @@ function monthPaymentInfo(r){
  return {incomeReceived,salaryPaid,fx,salarySGD,salary,remainingOther,pendingIncome,pendingSalary,hasPending,valid:salary!==null&&salary>=0&&(!hasPending||knownSalaryFX||fx!==null)};
 }
 function monthPaymentTiming(key){const [y,m]=key.split('-').map(Number),d=new Date(Date.UTC(y,m,1));const next=d.toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});return `For ${fmtMonth(key+'-01')} work: income normally 5–7 ${next}; salary normally 7–9 ${next}. Both appear on ${next} bank statements and belong to ${fmtMonth(key+'-01')} work.`}
-function workIncomeUSD(r){return Math.max(0,n(r?.days))*n(r?.rate,state.settings.mogDayRate)+n(r?.service,state.settings.serviceFee)}
+function calculatedWorkIncomeUSD(r){
+ return Math.max(0,n(r?.days))*n(r?.rate,state.settings.mogDayRate)+n(r?.service,state.settings.serviceFee);
+}
+function workIncomeUSD(r){
+ return mogServiceInvoice(monthKeyFromPeriod(r?.period))?.revenueUSD??calculatedWorkIncomeUSD(r);
+}
 function extraIncomeUSD(r){const a=Math.max(0,n(r?.extraIncomeAmount));return String(r?.extraIncomeCurrency||"USD")==="SGD"?a/rowFx(r):a}
 function monthSnapshotCashUSD(r){
  if(!r)return null;const vals=[r.revolutUSD,r.revolutSGD,r.sleekUSD,r.sleekSGD];if(vals.every(v=>v===null||v===undefined||v===""))return null;
@@ -1583,6 +1596,10 @@ function renderHomeControl(){
  inputVal("homeForecastFX",payment.fx??'');inputVal("homeRemainingExpenses",r.remainingExpensesUSD??0);inputVal("homeBankDate",r.snapshotDate||localISODate());
  inputVal("homeSalaryUSD",payment.salaryPaid?(r.salaryUSD??''):(payment.salary===null?'':Math.round(payment.salary*100)/100));
  inputVal("homeRevolutUSD",r.revolutUSD??"");inputVal("homeRevolutSGD",r.revolutSGD??"");inputVal("homeSleekUSD",r.sleekUSD??"");inputVal("homeSleekSGD",r.sleekSGD??"");inputVal("homeCalculatedIncome",fmtUSD(workIncomeUSD(r),2));
+ const invoice=mogServiceInvoice(current),workIncomeNote=document.getElementById("homeWorkIncomeNote");
+ document.getElementById("homeWorkIncomeLabel").textContent=invoice?"Invoiced work income — US$":"Calculated work income — US$";
+ workIncomeNote.textContent=invoice?`${invoice.billedDays} billed days · MOG service invoice`:"";
+ workIncomeNote.classList.toggle("hidden",!invoice);
  document.getElementById("homeSalaryLabel").textContent=payment.salaryPaid?'Salary paid — US$':'Estimated salary — US$';
  document.getElementById("homeSalaryEstimateNote").textContent=payment.salaryPaid?'Enter the exact USD amount deducted.':`${fmtSGD(payment.salarySGD,2)} ÷ ${payment.fx??'FX needed'} S$/US$. Confirm the exact USD amount once paid.`;
  document.getElementById("homeForecastFXField").classList.toggle('hidden',payment.salaryPaid);
@@ -1623,7 +1640,7 @@ function captureHomeMonth(){
  if(r.salaryPaid!==false)r.salaryUSD=maybeNum(document.getElementById('homeSalaryUSD').value);
  r.snapshotDate=document.getElementById('homeBankDate').value||localISODate();r.bankFX=rowFx(r);
  r.revolutUSD=maybeNum(document.getElementById('homeRevolutUSD').value);r.revolutSGD=maybeNum(document.getElementById('homeRevolutSGD').value);r.sleekUSD=maybeNum(document.getElementById('homeSleekUSD').value);r.sleekSGD=maybeNum(document.getElementById('homeSleekSGD').value);
- r.recordedRevenue=workIncomeUSD(r);r.actualOpexUSD=null;return r
+ r.recordedRevenue=calculatedWorkIncomeUSD(r);r.actualOpexUSD=null;return r
 }
 function saveHomeMonth(){captureHomeMonth();document.getElementById("homeMonthSaveStatus").textContent="Saved";renderAll()}
 function saveHomeBank(){saveHomeMonth()}

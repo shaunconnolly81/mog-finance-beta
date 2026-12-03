@@ -419,12 +419,22 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
         <div class="dividend-box">
           <div class="dividend-proposal-row"><div><span class="mini-label">RECOMMENDED</span><strong id="homeRecommendedDividend">—</strong></div><div class="small muted" id="homeDividendBasis"></div></div>
           <div class="field"><label>Actual dividend to declare — US$</label><input id="homeDividendAmount" type="number" inputmode="decimal" min="0" step="0.01" aria-describedby="homeDividendWarning homeTaxReserveWarning"></div>
-          <div id="homeDividendWarning" class="small dividend-over-estimate" role="status"></div>
+          <div class="small muted" id="profitReconciliation"></div><div id="homeDividendWarning" class="small dividend-over-estimate" role="status"></div>
           <button class="btn green full-action" id="homeCreateRequestBtn">Declare &amp; close month</button>
           <div id="homeDividendNote" class="small muted"></div>
         </div>
       </div>
     </div>
+
+    <details class="tax-editor"><summary>Reconcile this work month</summary>
+      <p id="settlementSummary"></p>
+      <div class="form-grid personal-form">
+        <div class="field"><label for="receiptAmount">Work invoice received — US$</label><input type="number" step=".01" min="0" id="receiptAmount"></div>
+        <div class="field"><label for="receiptDate">Receipt on bank statement</label><input type="date" id="receiptDate"></div>
+        <div class="field"><label for="settledSalary">Actual salary — US$</label><input type="number" min="0" step=".01" id="settledSalary"></div>
+        <div class="field"><label for="payrollDate">Salary on bank statement</label><input type="date" id="payrollDate"></div>
+      </div><button class="btn" id="saveSettlement">Save settlement</button><span role="status" id="settlementStatus"></span>
+    </details>
 
     <div class="home-closed-note hidden" id="homeClosedNote">This month is closed. Use <b>Edit month</b> only if a historical figure needs correcting.</div>
 
@@ -502,7 +512,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
     <div class="card metric" id="divReconCard"><div class="label">Reconciliation difference</div><div class="value" id="divRecon">—</div></div>
   </div>
   <div class="table-wrap"><table><thead><tr>
-    <th>Period</th><th>Logged date</th><th>Declaration</th><th>Cash date</th><th>USD</th><th>FX</th><th>S$ equivalent</th><th>Status</th><th>Documentation</th><th>Sleek ref.</th><th>Handling / Notes</th><th></th>
+    <th>Work month</th><th>Period</th><th>Logged date</th><th>Declaration</th><th>Cash date</th><th>USD</th><th>FX</th><th>S$ equivalent</th><th>Status</th><th>Documentation</th><th>Sleek ref.</th><th>Handling / Notes</th><th></th>
   </tr></thead><tbody id="dividendBody"></tbody></table></div>
 </section>
 
@@ -596,6 +606,22 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
     <div class="settings-group"><h3>Current contract & currency</h3><div class="settings-grid" id="settingsContract"></div></div>
     <div class="settings-group"><h3>Tax reserve</h3><div class="notice" style="margin-bottom:12px">The monthly dividend tool keeps only the 15% cumulative company-tax reserve. There is no separate operating cash buffer. Personal income and actual company/personal tax payments are managed in Tax; the comparison relief below applies only to NES vs MOG.</div><div class="settings-grid" id="settingsTax"></div></div>
     <div class="settings-group"><h3>NES comparison</h3><div class="notice" style="margin-bottom:12px">The work calendar in NES vs MOG feeds the comparison. Where holidays haven't been logged or planned, the comparison uses the annual estimate below.</div><div class="settings-grid" id="settingsNES"></div></div>
+    <details class="tax-editor"><summary>Contract-gap scenario</summary>
+      <p>Preview the change from your current work plan. During the gap, billable days and the service fee are zero.</p>
+      <label>Last working month <input type="month" id="gapLast"></label>
+      <label>Restart month <input type="month" id="gapRestart"></label>
+      <label>Continue salary through <input type="month" id="gapSalary"></label>
+      <button class="btn" id="previewGap">Preview scenario</button><p id="gapResult" role="status"></p>
+    </details>
+    <details class="tax-editor"><summary>Company year end</summary><p id="rollReview"></p>
+      <label>Year ending <input type="month" id="assessedEnd"></label>
+      <label>Assessed annual company tax — S$ <input type="number" min="0" step=".01" id="assessedTax"></label>
+      <label>Assessment basis <select id="assessmentKind"><option>Final assessment</option><option>IRAS estimated assessment</option></select></label> <button class="btn" id="saveAssessment">Save annual tax</button>
+      <p>At close, enter the retained profit available to carry forward after dividends and outstanding tax, reconciled with Sleek.</p>
+      <label>Opening retained profit — US$ <input type="number" step=".01" id="rollOpening"></label>
+      <button class="btn" id="rollYear">Open next financial year</button><p id="yearStatus" role="status"></p>
+    </details>
+
     <div class="settings-group"><h3>Tax references</h3>
       <div class="notice">Individual tax rates: <a class="source-link" target="_blank" href="https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-residency-and-tax-rates/individual-income-tax-rates">IRAS resident individual rates</a><br>
       Corporate tax / exemptions: <a class="source-link" target="_blank" href="https://www.iras.gov.sg/taxes/corporate-income-tax/basics-of-corporate-income-tax/corporate-income-tax-rate-rebates-and-tax-exemption-schemes">IRAS corporate tax and exemption schemes</a></div>
@@ -608,8 +634,8 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
   <div class="grid grid-2">
     <div class="card"><h3 style="margin-top:0">Google Drive sync</h3><p class="muted">The finance data file is stored privately in Google Drive's hidden app-data area. It is not stored in this public GitHub repository.</p><div id="cloudDetails" class="notice">Not connected.</div><div class="sync-row"><button class="btn primary" id="cloudConnectBtn">Connect Google Drive</button><button class="btn" id="cloudSaveNowBtn">Save now</button><button class="btn" id="cloudReloadBtn">Reload cloud copy</button><button class="btn danger" id="googleSignOutBtn">Disconnect</button></div><div class="sync-detail">Use the same Google account on Mac and phone. If another device changes the cloud copy while this device has unsaved edits, the app stops before overwriting it.</div></div>
     <div class="card"><h3 style="margin-top:0">Backup / migration</h3><p class="muted">Download a JSON backup whenever you want an offline copy of the complete finance data and document index.</p><div class="toolbar"><button class="btn primary" id="exportBackupBtn">Download backup</button><label class="btn" for="importBackupInput">Import backup</label><input id="importBackupInput" class="hidden" type="file" accept=".json"></div></div>
-    <div class="card"><h3 style="margin-top:0">Exports</h3><p class="muted">Export a simple CSV summary for your records or accountant.</p><button class="btn" id="exportSummaryBtn">Download summary CSV</button></div>
-    <div class="card"><h3 style="margin-top:0">Local cache</h3><div id="storageInfo" class="notice"></div><div class="hr"></div><p class="muted">Reset only this browser's working data. If connected, the blank state will also sync to Drive after confirmation.</p><button class="btn danger" id="resetBtn">Reset to blank app</button></div>
+    <div class="card"><h3 style="margin-top:0">Exports</h3><p class="muted">Export a simple CSV summary for your records or accountant.</p><label>Historical accounts month (optional) <input type="month" id="exportPeriod"></label> <button class="btn" id="exportSummaryBtn">Download summary CSV</button></div>
+    <div class="card"><h3 style="margin-top:0">Local cache</h3><div id="storageInfo" class="notice"></div><button class="btn" id="downloadRecovery" hidden>Download recovery copy</button><div class="hr"></div><p class="muted">Reset only this browser's working data. If connected, the blank state will also sync to Drive after confirmation.</p><button class="btn danger" id="resetBtn">Reset to blank app</button></div>
   </div>
 </section>
 
@@ -645,6 +671,7 @@ const EMPTY_STATE={
  },
  monthly:[],actuals:[],dividends:[],documents:[],personalTax:{years:{}},currentBank:null,proposedDividend:0
 };
+const existingPrivateCache=Boolean(readLocal("")&&(()=>{try{const x=JSON.parse(readLocal(""));return x.actuals?.length||x.dividends?.length||Object.keys(x.personalTax?.years||{}).length;}catch{return false;}})());
 let state=loadState();
 let editingActual=null,editingDividend=null,pendingXlsx=null;
 
@@ -692,12 +719,24 @@ function loadState(){
  return ensureStateDefaults(clone(EMPTY_STATE));
 }
 let tokenClient=null,accessToken="",tokenExpiresAt=0,driveFileId="",cloudBaselineModifiedTime="",cloudSaveTimer=null,cloudDirty=false,cloudBusy=false,cloudConflict=false,suppressCloudSave=false,appReady=false;
+function readLocal(suffix){try{return localStorage.getItem(APP_KEY+suffix);}catch{return null;}}
+function preserveRecovery(){
+ localStorage.setItem(APP_KEY+"-recovery",JSON.stringify(state));
+ document.getElementById("downloadRecovery").hidden=false;
+}
+function acknowledgeCloud(file,pending=false){
+ localStorage.setItem(APP_KEY+"-baseline",file.id+"|"+file.modifiedTime);
+ if(pending)localStorage.setItem(APP_KEY+"-pending","1");else localStorage.removeItem(APP_KEY+"-pending");
+}
+
 function saveState(){
  try{
-  localStorage.setItem(APP_KEY,JSON.stringify(state));
+  const payload=JSON.stringify(state);
+  if(appReady&&!suppressCloudSave&&payload!==localStorage.getItem(APP_KEY)){cloudDirty=true;localStorage.setItem(APP_KEY+"-pending","1");}
+  localStorage.setItem(APP_KEY,payload);
   document.getElementById("saveStatus").textContent="Cached "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
  }catch(e){document.getElementById("saveStatus").textContent="Local cache unavailable — export a backup";}
- if(appReady&&!suppressCloudSave){cloudDirty=true;if(accessToken)scheduleCloudSave();updateCloudUI();}
+ if(appReady&&!suppressCloudSave&&cloudDirty){if(accessToken&&!cloudConflict)scheduleCloudSave();updateCloudUI();}
 }
 function n(v,d=0){const x=Number(v);return Number.isFinite(x)?x:d}
 function maybeNum(v){if(v===""||v===null||v===undefined)return null;const x=Number(v);return Number.isFinite(x)?x:null}
@@ -722,9 +761,9 @@ function residentTax(income){
  for(const [width,rate] of bands){const amt=Math.min(rem,width);if(amt>0)tax+=amt*rate;rem-=amt;if(rem<=0)break}
  return tax;
 }
-function corpTaxSGD(taxable){
+function corpTaxSGD(taxable,rules=state.settings){
  let x=Math.max(0,n(taxable)),tax=0;
- if(state.settings.suteEligible){
+ if(rules.suteEligible){
   tax+=Math.min(x,100000)*.0425;
   tax+=Math.max(0,Math.min(x-100000,100000))*.085;
   tax+=Math.max(0,x-200000)*.17;
@@ -733,7 +772,7 @@ function corpTaxSGD(taxable){
   tax+=Math.max(0,Math.min(x-10000,190000))*.085;
   tax+=Math.max(0,x-200000)*.17;
  }
- const rebate=Math.min(tax*n(state.settings.corpRebatePct),n(state.settings.corpRebateCapSGD));
+ const rebate=Math.min(tax*n(rules.corpRebatePct),n(rules.corpRebateCapSGD));
  return Math.max(0,tax-rebate);
 }
 function revenueUsed(row){
@@ -750,7 +789,7 @@ function latestActual(){
  return state.actuals.find(a=>a.monthEnd===target)||[...state.actuals].sort((a,b)=>a.monthEnd.localeCompare(b.monthEnd)).reverse()[0];
 }
 function dividendsThrough(date){
- return state.dividends.filter(d=>d.declarationDate && dateVal(d.declarationDate)<=date).reduce((s,d)=>s+n(d.amountUSD),0);
+ if(!date)return 0;return state.dividends.filter(d=>d.declarationDate&&d.declarationDate>=fiscalPeriod(date.slice(0,7)).start&&dateVal(d.declarationDate)<=date).reduce((s,d)=>s+n(d.amountUSD),0);
 }
 function declaredDividendsCurrentFY(){
  const start=dateVal(state.settings.fyStart),end=dateVal(state.settings.fyEnd);
@@ -864,9 +903,9 @@ function calculateComparison(year=localISODate().slice(0,4)){
   const invoice=mogServiceInvoice(key),invoiceDays=invoice?.billedDays??null;
   const billedDays=invoiceDays??(actual?maybeNum(row?.days):null);
   const recordedRevenue=invoice?.revenueUSD??(row?.closed?maybeNum(row.recordedRevenue):null);
-  const mogRevenue=recordedRevenue??calculatedWorkIncomeUSD(booking,billedDays??days);
-  const salary=maybeNum(row?.salarySGD)??n(s.monthlySalarySGD);
-  const opex=maybeNum(row?.actualOpexUSD)??n(s.forecastMonthlyOpexUSD);
+  const mogRevenue=taxWorkMonth(key,today).revenue;
+  const salary=maybeNum(booking?.salarySGD)??n(s.monthlySalarySGD);
+  const opex=rowOpex(booking||{});
   return {key,actual,days,billedDays,invoiceDays,recordedRevenue,holidays,holidaysOff:totals.holidaysOff,vacation:totals.vacation,sick:totals.sick,mogRevenue,salary,opex};
  });
  const enteredHolidays=months.reduce((total,m)=>total+(m.holidays??0),0);
@@ -901,18 +940,21 @@ function calculateComparison(year=localISODate().slice(0,4)){
  const unworkedHolidayPayDays=Math.max(loggedHolidayDaysOff,n(s.nesPublicHolidays)-premiums);
  const nesGrossUSD=(work+premiums+unworkedHolidayPayDays+nesPaidLeave+nesPaidSick)*nesRate+12*n(s.nesAllowance);
  const nesGrossSGD=nesGrossUSD*fx;
- const nesTax=residentTax(nesGrossSGD);
+ const profile=state.personalTax?.years?.[year],personal=profile?calculatePersonalTax(profile,Number(year)):null;
+ const nesRelief=personal?.valid?Math.min(80000,Math.min(nesGrossSGD,profile.age<55?1000:profile.age<60?6000:8000)+n(profile.otherReliefsSGD)):n(s.personalReliefsSGD);
+ const nesTax=residentTax(Math.max(0,nesGrossSGD-nesRelief));
  const nesWithheld=nesGrossSGD*n(s.nesWithholdingRate);
  const nesNet=nesGrossSGD-nesTax;
- const mogGrossUSD=months.reduce((total,m)=>total+m.mogRevenue,0);
+ const mogGrossUSD=months.reduce((total,m)=>total+m.mogRevenue+extraIncomeUSD(monthRow(m.key)),0);
  const mogGrossSGD=mogGrossUSD*fx;
  const mogSalary=months.reduce((total,month)=>total+month.salary,0);
  const mogComparisonOpexSGD=months.reduce((total,month)=>total+month.opex,0)*fx;
- const mogPBT=Math.max(0,mogGrossSGD-mogSalary-mogComparisonOpexSGD);
- const mogCorpTax=corpTaxSGD(mogPBT);
+ const mogWagesCost=months.reduce((sum,m)=>{const row=monthRow(m.key);return sum+(maybeNum(row?.salaryUSD)??m.salary/(forecastFx(row)||fx))*fx;},0);
+ const mogPBT=mogGrossSGD-mogWagesCost-mogComparisonOpexSGD;
+ const allocations=calendarTaxAllocation(Number(year));
+ const mogCorpTax=allocations.reduce((total,a)=>total+a.share,0);
  const mogCompanyAfter=mogPBT-mogCorpTax;
- const personalPlan=state.personalTax?.years?.[year];
- const personal=personalPlan?calculatePersonalTax(personalPlan,Number(year)):null;
+
  const mogPersonalSalary=personal?.valid?personal.salaryAnnual:mogSalary;
  const mogOtherIncome=personal?.valid?personal.nesAnnual:0;
  const mogPersonalTax=personal?.valid?personal.taxAnnual:residentTax(Math.max(0,mogSalary-n(s.personalReliefsSGD)));
@@ -920,8 +962,8 @@ function calculateComparison(year=localISODate().slice(0,4)){
  const mogValue=mogPersonalNet+mogCompanyAfter;
  const advantage=mogValue-nesNet;
 
- return {months,actualMonths:actuals.length,actualDays,forecastDays,confirmedHolidays,premiums,unworkedHolidayPayDays,work,vacationDays,nesLeaveEntitlement,nesPaidLeave,sickDays,nesSickEntitlement,nesPaidSick,
-  mogComparisonOpexSGD,nesGrossUSD,nesGrossSGD,nesTax,nesWithheld,nesNet,mogGrossUSD,mogGrossSGD,mogSalary,mogPBT,mogCorpTax,mogCompanyAfter,mogPersonalSalary,mogOtherIncome,mogPersonalTax,mogPersonalNet,mogValue,advantage};
+ return {months,allocations,actualMonths:actuals.length,actualDays,forecastDays,confirmedHolidays,premiums,unworkedHolidayPayDays,work,vacationDays,nesLeaveEntitlement,nesPaidLeave,sickDays,nesSickEntitlement,nesPaidSick,
+  mogWagesCost,mogComparisonOpexSGD,nesGrossUSD,nesGrossSGD,nesTax,nesWithheld,nesNet,mogGrossUSD,mogGrossSGD,mogSalary,mogPBT,mogCorpTax,mogCompanyAfter,mogPersonalSalary,mogOtherIncome,mogPersonalTax,mogPersonalNet,mogValue,advantage};
 }
 
 function monthKeyFromPeriod(p){return String(p||"").slice(0,7)}
@@ -987,7 +1029,7 @@ function calculatePersonalTax(p,year=personalYear,today=localISODate()){
   const key=year+"-"+String(m).padStart(2,"0"),row=monthRow(key);
   const earned=monthEndForKey(key)<=today&&(row?.closed||row?.salaryPaidDate||maybeNum(row?.salaryUSD)!==null||mogServiceInvoice(key));
   const recorded=earned?maybeNum(row?.salarySGD):null;
-  const salary=recorded??(m>=start&&m<=end?monthly:0);
+  const salary=recorded??(m>=start&&m<=end?(row?.salaryPlanEdited?maybeNum(row.salarySGD)??monthly:monthly):0);
   salaryAnnual+=salary;
   if(m<=asOf)salaryYTD+=salary;
  }
@@ -1048,7 +1090,7 @@ function saveTaxPaid(){
 
 function taxWorkMonth(key,today){
  const row=monthRow(key)||{},invoice=mogServiceInvoice(key),end=monthEndForKey(key);
- if(invoice&&key<=today.slice(0,7))return {days:invoice.billedDays,revenue:invoice.revenueUSD,basis:"Invoice"};
+ if(invoice)return {days:invoice.billedDays,revenue:invoice.revenueUSD,basis:"Invoice"};
  const calendar=comparisonCalendar(key,"actual"),plan=comparisonCalendar(key,"forecast"),entries={};
  const length=Number(end.slice(-2));
  let actualDays=0,plannedDays=0;
@@ -1081,31 +1123,30 @@ function companyTaxProjection(today=localISODate()){
  if(!(fx>0)||!start||!end||start>end)return null;
  const usable=a=>a.monthEnd>=start&&a.monthEnd<=end&&a.monthEnd<=today&&maybeNum(a.profit)!==null;
  const snapshot=state.actuals.filter(usable).sort((a,b)=>b.monthEnd.localeCompare(a.monthEnd))[0];
- const book=state.companyTaxBooks?.[end];
- const base=book&&usable(book)&&(!snapshot||book.monthEnd>=snapshot.monthEnd)?book:snapshot;
+ const book=[state.companyTaxBooks?.[end],...Object.values(state.companyTaxHistory||{})].filter(b=>b&&usable(b)).sort((a,b)=>b.monthEnd.localeCompare(a.monthEnd))[0];
+ const base=(book&&usable(book)&&(!snapshot||book.monthEnd>=snapshot.monthEnd)?book:snapshot)||
+  (state.fiscalOpenings?.[end]?{monthEnd:isoAddDays(start,-1),profit:0}:null);
  if(!base)return null;
  const rows=[],from=base.monthEnd.slice(0,7),adjustment=n(snapshot?.taxAdjustments);
- let current=n(base.profit),annual=current,through=from;
+ let current=n(base.preTaxProfit??base.profit),annual=current,through=from;
  const cursor=new Date(base.monthEnd.slice(0,7)+"-01T00:00:00Z");
  for(cursor.setUTCMonth(cursor.getUTCMonth()+1);cursor.toISOString().slice(0,7)<=end.slice(0,7);cursor.setUTCMonth(cursor.getUTCMonth()+1)){
-  const key=cursor.toISOString().slice(0,7),row=monthRow(key)||{},work=taxWorkMonth(key,today);
-  const salary=maybeNum(row.salaryUSD)??((maybeNum(row.salarySGD)??n(s.monthlySalarySGD))/(forecastFx(row)||fx));
-  const opex=maybeNum(row.actualOpexUSD)??maybeNum(row.opexForecast)??n(s.forecastMonthlyOpexUSD);
-  const profit=work.revenue+extraIncomeUSD(row)-salary-opex;
+  const key=cursor.toISOString().slice(0,7),work=operatingResult(key,today),profit=work.profit;
   annual+=profit;
   if(monthEndForKey(key)<=today){current+=profit;through=key;}
   rows.push({key,...work,profit});
  }
  const tax=profit=>corpTaxSGD((profit+adjustment)*fx);
+ const assessment=maybeNum(state.annualCompanyTax?.[end]),hasAssessment=assessment!==null&&today>=end;
  const paidUSD=Math.max(n(s.currentFYTaxPaidUSD),n(snapshot?.currentTaxPaid));
- return {base,rows,through,current,annual,currentTax:tax(current),annualTax:tax(annual),fx,paidUSD};
+ return {base,rows,through,current,annual,currentTax:hasAssessment?assessment:tax(current),annualTax:hasAssessment?assessment:tax(annual),fx,paidUSD};
 }
 
 function saveTaxBook(){
  const end=state.settings.fyEnd,key=document.getElementById('taxBookMonth').value,monthEnd=monthEndForKey(key);
  const profit=maybeNum(document.getElementById('taxBookProfit').value),status=document.getElementById('taxBookStatus');
  if(!end||!monthEnd||monthEnd>localISODate()||monthEnd<state.settings.fyStart||monthEnd>end||profit===null){status.textContent=' Enter a completed month in the financial year and its cumulative profit.';return;}
- state.companyTaxBooks??={};state.companyTaxBooks[end]={monthEnd,profit};
+ state.companyTaxBooks??={};state.companyTaxHistory??={};const prev=state.companyTaxBooks[end];if(prev)state.companyTaxHistory[prev.monthEnd]=prev;state.companyTaxHistory[monthEnd]={monthEnd,profit};state.companyTaxBooks[end]={monthEnd,profit};
  renderAll();status.textContent=' Accounts figure saved.';
 }
 
@@ -1120,8 +1161,8 @@ function renderCompanyTaxSummary(){
  const card=(label,profit,tax)=>taxSummaryCard(label,c?Math.max(0,tax-c.paidUSD*c.fx):null,tax,c?profit*c.fx:null,'profit');
  cards.innerHTML=card('Tax payable to date',c?.current,c?.currentTax)+card('Estimated payable at year end',c?.annual,c?.annualTax)+reserve;
  document.getElementById('taxCompanyPeriod').textContent=(c?'Through '+fmtMonth(c.through+'-01')+' · ':'')+'Year ends '+fmtDate(s.fyEnd);
- note.textContent=c?`Sleek profit through ${fmtMonth(c.base.monthEnd)}. Later months use invoices or work estimates, recorded salary and expenses where available, and budgeted costs for gaps.`:'Enter a financial-year accounts figure and a valid planning exchange rate.';
- document.getElementById('taxCompanyMonths').innerHTML=c?`<table><thead><tr><th>Month</th><th>Revenue basis</th><th>Days</th><th>Work income US$</th><th>Profit US$</th></tr></thead><tbody><tr><td>${fmtMonth(c.base.monthEnd)}</td><td>Sleek · year to date</td><td>—</td><td>—</td><td>${fmtUSD(c.base.profit,2)}</td></tr>${c.rows.map(r=>`<tr><td>${fmtMonth(r.key+'-01')}</td><td>${r.basis}</td><td>${r.days??'—'}</td><td>${fmtUSD(r.revenue,2)}</td><td>${fmtUSD(r.profit,2)}</td></tr>`).join('')}</tbody></table>`:'';
+ note.textContent=c&&maybeNum(state.annualCompanyTax?.[s.fyEnd])!==null&&localISODate()>=s.fyEnd?"Uses the recorded annual assessment, less company tax paid.":c?`Sleek profit through ${fmtMonth(c.base.monthEnd)}. Later months use invoices or work estimates, recorded salary and expenses where available, and budgeted costs for gaps.`:'Enter a financial-year accounts figure and a valid planning exchange rate.';
+ document.getElementById('taxCompanyMonths').innerHTML=c?`<table><thead><tr><th>Month</th><th>Revenue basis</th><th>Days</th><th>Work income US$</th><th>Profit US$</th></tr></thead><tbody><tr><td>${fmtMonth(c.base.monthEnd)}</td><td>Sleek · year to date</td><td>—</td><td>—</td><td>${fmtUSD(c.base.preTaxProfit??c.base.profit,2)}</td></tr>${c.rows.map(r=>`<tr><td>${fmtMonth(r.key+'-01')}</td><td>${r.basis}</td><td>${r.days??'—'}</td><td>${fmtUSD(r.revenue,2)}</td><td>${fmtUSD(r.profit,2)}</td></tr>`).join('')}</tbody></table>`:'';
 }
 
 
@@ -1209,7 +1250,7 @@ function renderMonthly(){
    <td><input type="number" inputmode="decimal" step=".01" data-midx="${idx}" data-key="service" value="${esc(r.service??state.settings.serviceFee)}"></td>
    <td class="num"><b>${fmtUSD(work,2)}</b></td>
    <td class="num">${r.extraIncomeAmount?(r.extraIncomeCurrency==='SGD'?fmtSGD(r.extraIncomeAmount,2):fmtUSD(r.extraIncomeAmount,2)):'—'}</td>
-   <td class="num">${fmtSGD(r.salarySGD??state.settings.monthlySalarySGD,2)}</td>
+   <td><input type="number" min="0" step=".01" aria-label="Monthly salary SGD" data-midx="${idx}" data-key="salarySGD" value="${esc(r.salarySGD??state.settings.monthlySalarySGD)}"></td>
    <td><input type="number" inputmode="decimal" step=".01" data-midx="${idx}" data-key="salaryUSD" value="${r.salaryUSD??''}"></td>
    <td class="num">${cash===null?'—':fmtUSD(cash,2)}${r.closed&&r.closeCashMode==='after-payments-and-dividend'?`<div class="small muted">${monthPaymentInfo(r).hasPending?'Forecast after dividend':'After dividend'}</div>`:''}</td>
    <td><input type="number" inputmode="decimal" step=".01" data-midx="${idx}" data-key="cashAdjustmentUSD" value="${r.cashAdjustmentUSD??0}"></td>
@@ -1236,7 +1277,7 @@ function renderDividends(c){
   const idx=state.dividends.indexOf(d),isRequested=String(d.status||"").toLowerCase().startsWith("requested");
   const declareBtn=isRequested?` <button class="btn small green" data-declarediv="${idx}">Declare &amp; pay</button>`:"";
   const badgeClass=isRequested?"warn":"good";
-  return `<tr><td>${esc(d.period)}</td><td>${fmtDate(d.requestDate)}</td><td>${fmtDate(d.declarationDate)}</td><td>${fmtDate(d.cashDate)}</td><td class="num">${fmtUSD(d.amountUSD,2)}</td><td class="num">${n(d.fx).toFixed(3)}</td><td class="num">${fmtSGD(n(d.amountUSD)*n(d.fx),2)}</td>
+  return `<tr><td>${d.sourceMonth?fmtMonth(d.sourceMonth+"-01"):"Unlinked"}</td><td>${esc(d.period)}</td><td>${fmtDate(d.requestDate)}</td><td>${fmtDate(d.declarationDate)}</td><td>${fmtDate(d.cashDate)}</td><td class="num">${fmtUSD(d.amountUSD,2)}</td><td class="num">${n(d.fx).toFixed(3)}</td><td class="num">${fmtSGD(n(d.amountUSD)*n(d.fx),2)}</td>
   <td><span class="badge ${badgeClass}">${esc(d.status)}</span></td><td>${esc(d.documentation)}</td><td>${esc(d.reference)}</td><td>${esc(d.handling)}${d.notes?`<div class="small muted">${esc(d.notes)}</div>`:""}</td>
   <td>${declareBtn} <button class="btn small" data-editdiv="${idx}">Edit</button> <button class="btn small danger" data-deldiv="${idx}">×</button></td></tr>`}).join("");
  document.getElementById("registeredDivs").textContent=fmtUSD(c.regDivs);
@@ -1261,11 +1302,11 @@ function renderCompare(){
   metric("MOG after-tax estimate",fmtSGD(c.mogValue,2),"Personal net + after-tax company profit"),
   metric("Estimated MOG advantage",fmtSGD(c.advantage,2),c.nesNet?fmtPct(advantagePct):"",c.advantage>=0?"highlight":"danger")
  ].join("");
- document.getElementById("compareWorkNote").textContent=`${c.actualDays} actual work days across ${c.actualMonths} months + ${c.forecastDays} forecast work days. Open a month to log your days or make a plan. Forecasts start at 26 days per month and account for planned time off. Each holiday worked adds one extra NES day of pay.`;
+ document.getElementById("compareWorkNote").textContent=`${c.actualDays} actual work days across ${c.actualMonths} months + ${c.forecastDays} forecast work days. Open a month to log your days or make a plan. Forecasts use saved monthly days and calendar entries, with 26 days for an unplanned month. Each holiday worked adds one extra NES day of pay.`;
  document.getElementById("compareAnnualHeading").textContent=`1 Jan to 31 Dec ${year}`;
  const companyFY=s.fyStart&&s.fyEnd?` Your company accounts use ${fmtDate(s.fyStart)} to ${fmtDate(s.fyEnd)}.`:"";
  const recordedMonths=c.months.filter(m=>m.recordedRevenue!==null).length;
- document.getElementById("compareAnnualNote").textContent=`The comparison covers twelve calendar months of company activity and personal income. Service revenue is recorded for ${recordedMonths} of 12 months. Company tax and costs are estimated where applicable.${companyFY}`;
+ document.getElementById("compareAnnualNote").textContent=`The comparison covers twelve calendar months of company activity and personal income. Service revenue is recorded for ${recordedMonths} of 12 months. Company tax allocated by months in each financial year. ${c.allocations.map(a=>a.months+"/12 of FY ending "+fmtMonth(a.end)+" ("+a.basis+")").join(" and ")}.${companyFY}`;
  document.getElementById("compareMonths").innerHTML=c.months.map(m=>{
   const month=fmtMonth(m.key+"-01");
   const holidays=m.holidays??`${Number(m.paidHolidayPremiumDays.toFixed(2))} est.`;
@@ -1287,7 +1328,7 @@ function renderCompare(){
   ["Paid holidays off incl. remaining entitlement (days)",Number(c.unworkedHolidayPayDays.toFixed(2)),"—"],
   ["Gross annual compensation / revenue",fmtUSD(c.nesGrossUSD),fmtUSD(c.mogGrossUSD)],
   ["Gross annual S$",fmtSGD(c.nesGrossSGD),fmtSGD(c.mogGrossSGD)],
-  ["Company salary expense",fmtSGD(0),fmtSGD(c.mogSalary)],
+  ["Company salary expense",fmtSGD(0),fmtSGD(c.mogWagesCost)],
   ["Company non-wage opex",fmtSGD(0),fmtSGD(c.mogComparisonOpexSGD)],
   ["Company profit before tax",fmtSGD(0),fmtSGD(c.mogPBT)],
   ["Estimated company tax",fmtSGD(0),fmtSGD(c.mogCorpTax)],
@@ -1370,7 +1411,7 @@ function saveWorkCalendar(form){
  else delete state.comparisonCalendars[key];
  saveState();
  document.getElementById("compareCalendarModal").classList.add("hidden");
- renderCompare();
+ renderAll();
  document.querySelector(`[data-work-calendar="${key}"]`)?.focus();
 }
 const settingDefs={
@@ -1453,6 +1494,7 @@ async function driveFetch(url,options={}){
  if(!accessToken)throw new Error("Google Drive is not connected.");
  const headers=new Headers(options.headers||{});headers.set("Authorization","Bearer "+accessToken);
  const res=await fetch(url,{...options,headers});
+ if(res.status===412){cloudConflict=true;preserveRecovery();throw new Error("Another device updated Drive. Choose which version to keep in Backup & Data.");}
  if(res.status===401){accessToken="";updateCloudUI();throw new Error("Google session expired. Click Connect Google Drive again.");}
  if(!res.ok){let detail="";try{detail=(await res.json())?.error?.message||""}catch(e){}throw new Error(detail||`Google Drive error ${res.status}`)}
  return res;
@@ -1473,56 +1515,75 @@ async function findCloudFile(){
  const url=`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime,size)&pageSize=10`;
  const data=await (await driveFetch(url)).json();
  const f=(data.files||[]).sort((a,b)=>String(b.modifiedTime).localeCompare(String(a.modifiedTime)))[0];
- if(f){driveFileId=f.id;cloudBaselineModifiedTime=f.modifiedTime||"";return f}
+ if(f){driveFileId=f.id;return f}
  driveFileId="";cloudBaselineModifiedTime="";return null;
 }
-async function loadCloudState(){
+async function loadCloudState(discardLocal=false){
+ if(cloudBusy)return;const atStart=JSON.stringify(state);
  cloudBusy=true;updateCloudUI();
  try{
   const f=await findCloudFile();
   if(!f){cloudDirty=hasFinanceData();cloudBusy=false;updateCloudUI();if(cloudDirty)scheduleCloudSave();return;}
   const remote=await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(f.id)}?alt=media`)).json();
   if(!remote||!remote.settings||!Array.isArray(remote.monthly)||!Array.isArray(remote.actuals)||!Array.isArray(remote.dividends))throw new Error("Cloud file is not a valid MOG Finance data file.");
+  const changedDuringRead=atStart!==JSON.stringify(state);
+  const differs=JSON.stringify(remote)!==JSON.stringify(state);
+  const prior=readLocal("-baseline");
+  cloudBaselineModifiedTime=f.modifiedTime||"";
+  if(differs&&(changedDuringRead||(!discardLocal&&(cloudDirty||(!prior&&existingPrivateCache))))){
+   if(!changedDuringRead&&prior===f.id+"|"+f.modifiedTime){cloudBusy=false;updateCloudUI();scheduleCloudSave();return;}
+   preserveRecovery();cloudConflict=true;cloudDirty=true;cloudBusy=false;updateCloudUI();return;
+  }
+  if(differs&&hasFinanceData())preserveRecovery();
   suppressCloudSave=true;state=ensureStateDefaults(remote);localStorage.setItem(APP_KEY,JSON.stringify(state));renderAll();suppressCloudSave=false;
-  cloudDirty=false;cloudConflict=false;cloudBusy=false;updateCloudUI();
+  acknowledgeCloud(f);cloudDirty=false;cloudConflict=false;cloudBusy=false;updateCloudUI();
  }catch(e){suppressCloudSave=false;cloudBusy=false;updateCloudUI();throw e}
 }
 function scheduleCloudSave(){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>saveCloudState(false),1200);}
 async function cloudMetadata(){
  if(!driveFileId)return null;
- return (await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}?fields=id,modifiedTime,size`)).json();
+ const response=await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}?fields=id,modifiedTime,size`);
+ const meta=await response.json();meta.etag=response.headers.get("ETag");return meta;
 }
 async function saveCloudState(force=false){
- if(!accessToken||cloudBusy||!cloudDirty)return;
+ if(!accessToken||cloudBusy||!cloudDirty||(cloudConflict&&!force))return;
  cloudBusy=true;updateCloudUI();
  try{
-  if(!driveFileId)await findCloudFile();
+  if(!driveFileId){const existing=await findCloudFile();if(existing&&!force){preserveRecovery();cloudConflict=true;cloudBusy=false;updateCloudUI();return;}}
+  let etag;
   if(driveFileId&&!force){
-   const meta=await cloudMetadata();
+   const meta=await cloudMetadata();etag=meta.etag;
    if(cloudBaselineModifiedTime&&meta.modifiedTime&&meta.modifiedTime!==cloudBaselineModifiedTime){cloudConflict=true;cloudBusy=false;updateCloudUI();return;}
   }
   const payload=JSON.stringify(state);
   let data;
   if(driveFileId){
-   data=await (await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(driveFileId)}?uploadType=media&fields=id,modifiedTime`,{method:"PATCH",headers:{"Content-Type":"application/json;charset=UTF-8"},body:payload})).json();
+   data=await (await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(driveFileId)}?uploadType=media&fields=id,modifiedTime`,{method:"PATCH",headers:{"Content-Type":"application/json;charset=UTF-8",...(etag?{"If-Match":etag}:{})},body:payload})).json();
   }else{
    const boundary="mog_finance_"+Date.now();
    const meta=JSON.stringify({name:DRIVE_FILE_NAME,parents:["appDataFolder"]});
    const body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${payload}\r\n--${boundary}--`;
    data=await (await driveFetch(`https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime`,{method:"POST",headers:{"Content-Type":`multipart/related; boundary=${boundary}`},body})).json();
   }
-  driveFileId=data.id||driveFileId;cloudBaselineModifiedTime=data.modifiedTime||cloudBaselineModifiedTime;cloudDirty=false;cloudConflict=false;cloudBusy=false;document.getElementById("saveStatus").textContent="Drive synced "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});updateCloudUI();
- }catch(e){cloudBusy=false;updateCloudUI();console.error(e);if(String(e.message).includes("expired"))return;setCloudPill("Sync error","bad");const d=document.getElementById("cloudDetails");if(d){d.className="notice bad";d.textContent="Sync error: "+e.message}}
+  driveFileId=data.id||driveFileId;cloudBaselineModifiedTime=data.modifiedTime||cloudBaselineModifiedTime;
+  cloudDirty=payload!==JSON.stringify(state);cloudConflict=false;cloudBusy=false;
+  acknowledgeCloud({id:driveFileId,modifiedTime:cloudBaselineModifiedTime},cloudDirty);
+  document.getElementById("saveStatus").textContent=cloudDirty?"Saving newer edits…":"Drive synced "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  if(cloudDirty)scheduleCloudSave();updateCloudUI();
+ }catch(e){cloudBusy=false;updateCloudUI();console.error(e);if(cloudConflict||String(e.message).includes("expired"))return;setCloudPill("Sync error","bad");const d=document.getElementById("cloudDetails");if(d){d.className="notice bad";d.textContent="Sync error: "+e.message}}
 }
 async function manualSaveCloud(){
  if(!accessToken){connectGoogle();return;}
- if(cloudConflict){if(!confirm("The cloud copy changed on another device. Force-save THIS device over the newer cloud copy?"))return;cloudConflict=false;cloudDirty=true;await saveCloudState(true);return;}
+ if(cloudBusy)return;
+ if(cloudConflict){if(!confirm("The cloud copy changed on another device. Force-save THIS device over the newer cloud copy?"))return;const remote=await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}?alt=media`)).json();
+ localStorage.setItem(APP_KEY+"-recovery",JSON.stringify(remote));document.getElementById("downloadRecovery").hidden=false;
+ cloudConflict=false;cloudDirty=true;await saveCloudState(true);return;}
  cloudDirty=true;await saveCloudState(false);
 }
 async function manualReloadCloud(){
  if(!accessToken){connectGoogle();return;}
  if(cloudDirty&&!confirm("Reloading will discard unsaved changes on this device and replace them with the Google Drive copy. Continue?"))return;
- await loadCloudState();
+ await loadCloudState(true);
 }
 async function pollCloud(){
  if(!accessToken||!driveFileId||cloudBusy)return;
@@ -1553,11 +1614,13 @@ function forecastFx(r){const value=maybeNum(r?.forecastFX)??maybeNum(state.setti
 function monthPaymentInfo(r){
  // Untouched future/open rows start pending. Populated legacy records retain their saved interpretation.
  const blankOpen=!r?.closed&&!r?.snapshotDate&&maybeNum(r?.salaryUSD)===null&&[r?.revolutUSD,r?.revolutSGD,r?.sleekUSD,r?.sleekSGD].every(v=>maybeNum(v)===null);
- const incomeReceived=typeof r?.incomeReceived==='boolean'?r.incomeReceived:!blankOpen,salaryPaid=typeof r?.salaryPaid==='boolean'?r.salaryPaid:!blankOpen,fx=forecastFx(r);
+ const legacyIncome=typeof r?.incomeReceived==='boolean'?r.incomeReceived:!blankOpen,legacySalary=typeof r?.salaryPaid==='boolean'?r.salaryPaid:!blankOpen,fx=forecastFx(r);
+ const incomeReceived=r?.receiptDate?Boolean(r.snapshotDate&&r.receiptDate<=r.snapshotDate):legacyIncome;
+ const salaryPaid=r?.salaryPaidDate?Boolean(r.snapshotDate&&r.salaryPaidDate<=r.snapshotDate):legacySalary;
  const salarySGD=maybeNum(r?.salarySGD)??maybeNum(state.settings.monthlySalarySGD);
- const salary=salaryPaid?maybeNum(r?.salaryUSD):(fx!==null&&salarySGD!==null?salarySGD/fx:null);
+ const salary=maybeNum(r?.salaryUSD)??(salaryPaid?null:fx!==null&&salarySGD!==null?salarySGD/fx:null);
  const remainingOther=Math.max(0,n(r?.remainingExpensesUSD));
- const pendingIncome=incomeReceived?0:workIncomeUSD(r)+extraIncomeUSD(r),pendingSalary=salaryPaid?0:salary;
+ const pendingIncome=incomeReceived?0:(maybeNum(r?.receiptUSD)??workIncomeUSD(r))+extraIncomeUSD(r),pendingSalary=salaryPaid?0:salary;
  const hasPending=!incomeReceived||!salaryPaid||remainingOther>0;
  const knownSalaryFX=salaryPaid&&salary>0&&salarySGD>0;
  return {incomeReceived,salaryPaid,fx,salarySGD,salary,remainingOther,pendingIncome,pendingSalary,hasPending,valid:salary!==null&&salary>=0&&(!hasPending||knownSalaryFX||fx!==null)};
@@ -1571,7 +1634,7 @@ function calculatedWorkIncomeUSD(row,bookedDays=row?.days){
  return days*rate+fee;
 }
 function workIncomeUSD(r){
- return mogServiceInvoice(monthKeyFromPeriod(r?.period))?.revenueUSD??calculatedWorkIncomeUSD(r);
+ return r?.period?taxWorkMonth(monthKeyFromPeriod(r.period),localISODate()).revenue:0;
 }
 function extraIncomeUSD(r){const a=Math.max(0,n(r?.extraIncomeAmount));return String(r?.extraIncomeCurrency||"USD")==="SGD"?a/rowFx(r):a}
 function monthSnapshotCashUSD(r){
@@ -1600,7 +1663,7 @@ function monthDerived(key){
  const empty={...payment,expenses:null,cashExpenses:null,profit:null,currentCash:cur,forecastCash,previous:prev,knownDividends:0,ready:false};
  if(cur===null||prev.cash===null||!payment.valid)return empty;
  const knownDivs=prev.source==="legacy"?dividendsBetween(prev.date,snapDate,key):0;
- const received=payment.incomeReceived?workIncomeUSD(r)+extraIncomeUSD(r):0,paid=payment.salaryPaid?payment.salary:0;
+ const received=payment.incomeReceived?(maybeNum(r.receiptUSD)??workIncomeUSD(r))+extraIncomeUSD(r):0,paid=payment.salaryPaid?payment.salary:0;
  const ownDivs=r.closeCashMode==="after-payments-and-dividend"&&r.dividendsInSnapshot?monthDividendUSD(key):0;
  const cashExpenses=prev.cash+received+n(r.cashAdjustmentUSD)-paid-knownDivs-ownDivs-cur;
  const expenses=cashExpenses+payment.remainingOther,profit=workIncomeUSD(r)+extraIncomeUSD(r)-payment.salary-expenses;
@@ -1612,14 +1675,79 @@ function monthClosingCashUSD(r){
  const dividend=r.dividendsInSnapshot?0:monthDividendUSD(monthKeyFromPeriod(r.period));
  return d.forecastCash-dividend;
 }
-function cumulativeEstimatedProfitUSD(key){
+function cashReconciledProfitUSD(key){
  let total=n(state.settings.baselineProfitUSD);const base=state.settings.baselineMonth||"0000-00";
  [...state.monthly].filter(r=>{const k=monthKeyFromPeriod(r.period);return k>base&&k<=key}).sort((a,b)=>String(a.period||"").localeCompare(String(b.period||""))).forEach(r=>{const d=monthDerived(monthKeyFromPeriod(r.period));if(d.profit!==null)total+=d.profit;});return total
 }
-function cumulativeDividendsUSD(key){const end=monthEndForKey(key);return state.dividends.filter(d=>d.declarationDate&&((d.sourceMonth&&d.sourceMonth<=key)||(!d.sourceMonth&&d.declarationDate<=end))).reduce((s,d)=>s+n(d.amountUSD),0)}
+function fiscalPeriod(key){
+ const startMonth=Number(state.settings.fyStart?.slice(5,7))||3;
+ const date=new Date(key+"-01T00:00:00Z"),y=date.getUTCFullYear()-(date.getUTCMonth()+1<startMonth?1:0);
+ const start=y+"-"+String(startMonth).padStart(2,"0")+"-01";
+ const end=new Date(Date.UTC(y+1,startMonth-1,0)).toISOString().slice(0,10);
+ return {start,end};
+}
+function shiftMonth(key,delta){
+ const d=new Date(key+"-01T00:00:00Z");d.setUTCMonth(d.getUTCMonth()+delta);return d.toISOString().slice(0,7);
+}
+function operatingResult(key,today=localISODate()){
+ const row=monthRow(key)||{},work=taxWorkMonth(key,today),fx=forecastFx(row);
+ const salary=maybeNum(row.salaryUSD)??((maybeNum(row.salarySGD)??n(state.settings.monthlySalarySGD))/(fx||1));
+ return {...work,profit:work.revenue+extraIncomeUSD(row)-salary-rowOpex(row)};
+}
+function fiscalAccounts(key){
+ const {start,end}=fiscalPeriod(key),limit=monthEndForKey(key);
+ const books=[state.companyTaxBooks?.[end],...Object.values(state.companyTaxHistory||{}),...state.actuals];
+ return books.filter(a=>a&&a.monthEnd>=start&&a.monthEnd<=limit&&maybeNum(a.profit)!==null)
+  .sort((a,b)=>b.monthEnd.localeCompare(a.monthEnd))[0];
+}
+function cumulativeEstimatedProfitUSD(key){
+ const {start,end}=fiscalPeriod(key),base=fiscalAccounts(key);
+ const legacy=state.settings.baselineMonth,canUseLegacy=!base&&legacy>=start.slice(0,7)&&legacy<=key;
+ let profit=base?n(base.preTaxProfit??base.profit):canUseLegacy?n(state.settings.baselineProfitUSD):0;
+ let next=base?shiftMonth(base.monthEnd.slice(0,7),1):canUseLegacy?shiftMonth(legacy,1):start.slice(0,7);
+ for(;next<=key;next=shiftMonth(next,1)){
+  if(end<state.settings.fyStart&&!monthRow(next)&&!mogServiceInvoice(next))continue;
+  profit+=operatingResult(next).profit;
+ }
+ return profit;
+}
+function openingForMonth(key){return n(state.fiscalOpenings?.[fiscalPeriod(key).end]?.retained);}
+function cumulativeDividendsUSD(key){
+ const start=fiscalPeriod(key).start.slice(0,7);
+ return state.dividends.filter(d=>{const work=d.sourceMonth||d.declarationDate?.slice(0,7);return d.declarationDate&&work>=start&&work<=key;}).reduce((sum,d)=>sum+n(d.amountUSD),0);
+}
+function calendarTaxAllocation(year){
+ const groups=new Map(),fx=n(state.settings.fx,1);
+ for(let i=1;i<=12;i++){
+  const key=year+"-"+String(i).padStart(2,"0"),{end}=fiscalPeriod(key);
+  groups.set(end,(groups.get(end)||0)+1);
+ }
+ return [...groups].map(([end,months])=>{
+  const assessed=maybeNum(state.annualCompanyTax?.[end]);
+  const period=fiscalPeriod(end.slice(0,7)),base=fiscalAccounts(end.slice(0,7));
+  const current=end===state.settings.fyEnd?companyTaxProjection():null;
+  let total,basis;
+  if(assessed!==null){total=assessed;basis=state.assessmentBasis?.[end]||"recorded annual tax";}
+  else if(current){total=current.annualTax;basis="FY forecast";}
+  else{
+   let pbt=n(base?.preTaxProfit??base?.profit),missing=false;
+   let key=base?shiftMonth(base.monthEnd.slice(0,7),1):period.start.slice(0,7);
+   for(;key<=end.slice(0,7);key=shiftMonth(key,1)){
+    if(monthEndForKey(key)<localISODate()&&!monthRow(key)&&!mogServiceInvoice(key)){missing=true;continue;}
+    pbt+=operatingResult(key).profit;
+   }
+   const rules=state.fiscalHistory?.[end]||state.settings;total=corpTaxSGD((pbt+n(base?.taxAdjustments))*n(rules.fx,fx),rules);
+   basis=missing?"partial records · enter annual tax in Settings":"estimated FY tax";
+  }
+  return {end,months,basis,share:total*months/12};
+ });
+}
+
 function calcMonthlyControl(key){
- const r=monthRow(key,false)||{},d=monthDerived(key),profit=cumulativeEstimatedProfitUSD(key),taxReserve=Math.max(0,profit*n(state.settings.companyTaxReservePct,.15)-n(state.settings.currentFYTaxPaidUSD));
- const divs=cumulativeDividendsUSD(key),profitCapacity=Math.max(0,profit-divs-taxReserve),cash=r.closed&&r.closeCashMode==="after-payments-and-dividend"?monthClosingCashUSD(r):d.hasPending?d.forecastCash:d.currentCash,cashCapacity=cash===null?0:Math.max(0,cash-taxReserve),safeAvailable=d.hasPending&&!d.ready?0:Math.max(0,Math.min(profitCapacity,cashCapacity));
+ const r=monthRow(key,false)||{},d=monthDerived(key),profit=cumulativeEstimatedProfitUSD(key),end=fiscalPeriod(key).end;
+ const paid=end===state.settings.fyEnd?Math.max(n(state.settings.currentFYTaxPaidUSD),...state.actuals.filter(a=>a.monthEnd>=state.settings.fyStart&&a.monthEnd<=monthEndForKey(key)).map(a=>n(a.currentTaxPaid))):n(state.fiscalHistory?.[end]?.paidUSD);
+ const taxReserve=Math.max(0,profit*n(state.settings.companyTaxReservePct,.15)-paid);
+ const divs=cumulativeDividendsUSD(key),opening=openingForMonth(key),profitCapacity=Math.max(0,opening+profit-divs-taxReserve),cash=r.closed&&r.closeCashMode==="after-payments-and-dividend"?monthClosingCashUSD(r):d.hasPending?d.forecastCash:d.currentCash,cashCapacity=cash===null?0:Math.max(0,cash-taxReserve),safeAvailable=d.hasPending&&!d.ready?0:Math.max(0,Math.min(profitCapacity,cashCapacity));
  const recommended=Math.max(0,Math.floor(safeAvailable/1000)*1000);return {row:r,derived:d,cumulativeProfit:profit,taxReserve,dividends:divs,profitCapacity,cashCapacity,safeAvailable,recommended}
 }
 function inputVal(id,v){
@@ -1663,7 +1791,7 @@ function renderHomeDividendWarning(mc){
    const closingCash=carriedForward?previous.cash:postDividendCash;
    if(closingCash!==null){
     // The current capacities already account for the recorded dividend. Compare against the position before it.
-    const profitBeforeDividend=closedMonth.cumulativeProfit-(closedMonth.dividends-actual);
+    const profitBeforeDividend=openingForMonth(key)+closedMonth.cumulativeProfit-(closedMonth.dividends-actual);
     const cashBeforeDividend=closingCash+actual;
     const guide=Math.max(0,Math.min(profitBeforeDividend,cashBeforeDividend)-closedMonth.taxReserve);
     const excessCents=Math.round(actual*100)-Math.round(guide*100);
@@ -1686,17 +1814,18 @@ function renderHomeControl(){
  document.getElementById("homeMonthHeading").textContent=fmtMonth(current+"-01")+' work';
  document.getElementById("homeMonthSub").textContent=closed?"Closed monthly position and dividend record. "+monthPaymentTiming(current):monthPaymentTiming(current)+' Forecasts include income and salary as following-month payments.';
  const badge=document.getElementById("homeStatusBadge");badge.textContent=closed?(r.closeCashMode==="after-payments-and-dividend"&&forecast?"CLOSED · FORECAST CASH":"CLOSED"):(forecast?"FORECAST":"OPEN");badge.className="status-pill "+(closed?"":"good");
- inputVal("homeDays",r.days??26);inputVal("homeExtraIncome",r.extraIncomeAmount||"");inputVal("homeExtraCurrency",r.extraIncomeCurrency||"USD");
+ const work=taxWorkMonth(current,localISODate());inputVal("homeDays",work.days??r.days??26);inputVal("homeExtraIncome",r.extraIncomeAmount||"");inputVal("homeExtraCurrency",r.extraIncomeCurrency||"USD");
  inputVal("homeDividendSnapshot",r.dividendsInSnapshot?"yes":"no");document.getElementById("homeDividendSnapshotField").classList.toggle("hidden",!closed||r.closeCashMode!=="after-payments-and-dividend");
  inputVal("homeForecastFX",payment.fx??'');inputVal("homeRemainingExpenses",r.remainingExpensesUSD??0);inputVal("homeBankDate",r.snapshotDate||localISODate());
  inputVal("homeSalaryUSD",payment.salaryPaid?(r.salaryUSD??''):(payment.salary===null?'':Math.round(payment.salary*100)/100));
  inputVal("homeRevolutUSD",r.revolutUSD??"");inputVal("homeRevolutSGD",r.revolutSGD??"");inputVal("homeSleekUSD",r.sleekUSD??"");inputVal("homeSleekSGD",r.sleekSGD??"");inputVal("homeCalculatedIncome",fmtUSD(workIncomeUSD(r),2));
+ renderReconciliation(current,mc);
  const invoice=mogServiceInvoice(current),workIncomeNote=document.getElementById("homeWorkIncomeNote");
  document.getElementById("homeWorkIncomeLabel").textContent=invoice?"Invoiced work income — US$":"Calculated work income — US$";
- workIncomeNote.textContent=invoice?`${invoice.billedDays} billed days · MOG service invoice`:"";
- workIncomeNote.classList.toggle("hidden",!invoice);
- document.getElementById("homeSalaryLabel").textContent=payment.salaryPaid?'Salary paid — US$':'Estimated salary — US$';
- document.getElementById("homeSalaryEstimateNote").textContent=payment.salaryPaid?'Enter the exact USD amount deducted.':`${fmtSGD(payment.salarySGD,2)} ÷ ${payment.fx??'FX needed'} S$/US$. Confirm the exact USD amount once paid.`;
+ workIncomeNote.textContent=invoice?`${invoice.billedDays} billed days · MOG service invoice`:`${work.basis} · ${work.days??0} billable days`;
+ workIncomeNote.classList.remove("hidden");
+ document.getElementById("homeSalaryLabel").textContent=maybeNum(r.salaryUSD)!==null?'Recorded salary — US$':'Estimated salary — US$';
+ document.getElementById("homeSalaryEstimateNote").textContent=maybeNum(r.salaryUSD)!==null?'USD payroll amount from Monthly Operations or settlement.':`${fmtSGD(payment.salarySGD,2)} ÷ ${payment.fx??'FX needed'} S$/US$. Confirm the exact USD amount once paid.`;
  document.getElementById("homeForecastFXField").classList.toggle('hidden',payment.salaryPaid);
  document.getElementById("homeRemainingExpensesField").classList.toggle('hidden',closed&&!editing);
  document.getElementById("homeCurrentCash").textContent=cur===null?"—":fmtUSD(cur,2);
@@ -1719,7 +1848,7 @@ function renderHomeControl(){
  document.getElementById("homeDividendNote").textContent=closed?(actual?`${fmtUSD(actual,2)} was declared and paid when this month was closed.`:'Month closed without a dividend.'):(forecast?'Declare & close records the entered dividend as paid and deducts it once from forecast cash after pending income, salary and further expenses.':`One click records the entered amount as declared, paid and complete, then closes ${fmtMonth(current+'-01')}.`);
  document.getElementById("homeClosedNote").classList.toggle('hidden',!closed||editing);document.getElementById("homeEditMonthBtn").classList.toggle('hidden',!closed||editing);document.getElementById("homeSaveCorrectionBtn").classList.toggle('hidden',!editing);document.getElementById("homeCreateRequestBtn").classList.toggle('hidden',closed);document.getElementById("saveHomeMonthBtn").classList.toggle('hidden',closed&&!editing);
  document.getElementById("homeEditHint").textContent=editing?'Editing historical month':`${fmtUSD(n(r.rate,state.settings.mogDayRate),2)}/day + ${fmtUSD(n(r.service,state.settings.serviceFee),0)} service when days are booked`;
- setHomeDisabled(readonly);document.getElementById('homeSalaryUSD').readOnly=!payment.salaryPaid;
+ setHomeDisabled(readonly);document.getElementById("homeDays").disabled=readonly||Boolean(invoice)||work.basis.includes("plan")||work.basis.includes("Calendar")||work.basis.includes("Logged");document.getElementById('homeSalaryUSD').readOnly=!payment.salaryPaid;
  ['homeRemainingExpenses','homeForecastFX','homeDividendSnapshot'].forEach(id=>{document.getElementById(id).disabled=readonly});
  document.getElementById('homeCreateRequestBtn').disabled=!payment.valid||cur===null||!d.ready;
  if(editing){document.getElementById('homeDividendAmount').disabled=true;document.getElementById('saveHomeMonthBtn').classList.add('hidden')}
@@ -1727,20 +1856,22 @@ function renderHomeControl(){
 }
 function captureHomeMonth(){
  const key=state.settings.controlMonth,r=monthRow(key,true);
- r.days=Math.max(0,n(document.getElementById('homeDays').value));r.rate=n(r.rate,state.settings.mogDayRate);r.service=n(r.service,state.settings.serviceFee);
+ if(!document.getElementById('homeDays').disabled)r.days=Math.max(0,n(document.getElementById('homeDays').value));r.rate=n(r.rate,state.settings.mogDayRate);r.service=n(r.service,state.settings.serviceFee);
  r.extraIncomeAmount=Math.max(0,n(document.getElementById('homeExtraIncome').value));r.extraIncomeCurrency=document.getElementById('homeExtraCurrency').value||'USD';
- r.salarySGD=n(state.settings.monthlySalarySGD);r.forecastFX=maybeNum(document.getElementById('homeForecastFX').value);r.remainingExpensesUSD=Math.max(0,n(document.getElementById('homeRemainingExpenses').value));
+ r.salarySGD=maybeNum(r.salarySGD)??n(state.settings.monthlySalarySGD);r.forecastFX=maybeNum(document.getElementById('homeForecastFX').value);r.remainingExpensesUSD=Math.max(0,n(document.getElementById('homeRemainingExpenses').value));
  if(!r.closed){const payment=monthPaymentInfo(r);if(typeof r.incomeReceived!=='boolean')r.incomeReceived=payment.incomeReceived;if(typeof r.salaryPaid!=='boolean')r.salaryPaid=payment.salaryPaid}
  if(r.closeCashMode==='after-payments-and-dividend')r.dividendsInSnapshot=document.getElementById('homeDividendSnapshot').value==='yes';
- if(r.salaryPaid!==false)r.salaryUSD=maybeNum(document.getElementById('homeSalaryUSD').value);
+ if(!document.getElementById('homeSalaryUSD').readOnly)r.salaryUSD=maybeNum(document.getElementById('homeSalaryUSD').value);
  r.snapshotDate=document.getElementById('homeBankDate').value||localISODate();r.bankFX=rowFx(r);
  r.revolutUSD=maybeNum(document.getElementById('homeRevolutUSD').value);r.revolutSGD=maybeNum(document.getElementById('homeRevolutSGD').value);r.sleekUSD=maybeNum(document.getElementById('homeSleekUSD').value);r.sleekSGD=maybeNum(document.getElementById('homeSleekSGD').value);
- r.recordedRevenue=calculatedWorkIncomeUSD(r);r.actualOpexUSD=null;return r
+ if(!mogServiceInvoice(key)&&!r.closed)r.recordedRevenue=workIncomeUSD(r);return r
 }
 function saveHomeMonth(){captureHomeMonth();document.getElementById("homeMonthSaveStatus").textContent="Saved";renderAll()}
 function saveHomeBank(){saveHomeMonth()}
 function createHomeDividendRequest(){
- const key=state.settings.controlMonth,r=captureHomeMonth();if(r.closed){alert("This month is already closed.");return}
+ const key=state.settings.controlMonth;
+ if(state.settings.fyEnd&&key>state.settings.fyEnd.slice(0,7)){alert("Review and open the next financial year in Settings before closing this month.");return;}
+ const r=captureHomeMonth();if(r.closed){alert("This month is already closed.");return}
  const payment=monthPaymentInfo(r),required=[r.revolutUSD,r.revolutSGD,r.sleekUSD,r.sleekSGD];if(!payment.valid||required.some(v=>v===null||v===undefined)){alert("Enter all four bank balances and a valid estimated or actual salary first.");return}
  const mc=calcMonthlyControl(key),amount=maybeNum(document.getElementById("homeDividendAmount").value);
  if(!mc.derived.ready){alert("Complete the prior closing balance and resolve any unexplained cash movement before closing.");return}
@@ -1750,7 +1881,7 @@ function createHomeDividendRequest(){
  const [y,m]=key.split("-").map(Number),d=new Date(Date.UTC(y,m,1)),next=`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}`;const nr=monthRow(next,true);
  // Reset untouched future rows to pending; preserve real bank/payment entries already saved there.
  if(maybeNum(nr.salaryUSD)===null&&!nr.snapshotDate&&[nr.revolutUSD,nr.revolutSGD,nr.sleekUSD,nr.sleekSGD].every(v=>maybeNum(v)===null)){nr.incomeReceived=false;nr.salaryPaid=false;nr.remainingExpensesUSD=0}
- nr.closed=false;nr.rate=n(state.settings.mogDayRate);nr.service=n(state.settings.serviceFee);nr.salarySGD=n(state.settings.monthlySalarySGD);state.settings.controlMonth=next;
+ state.settings.controlMonth=nr.closed?openMonthKey():next;
  document.getElementById("homeMonthSaveStatus").textContent=amount>0?`Dividend ${fmtUSD(amount,2)} recorded as paid; ${payment.hasPending?'forecast ':''}closing cash ${fmtUSD(r.postDividendCashUSD,2)} carried forward.`:"Month closed without a dividend.";renderAll()
 }
 function saveClosedMonthCorrection(){
@@ -1765,16 +1896,16 @@ function renderProposal(){
 }
 function renderDashboard(c){
  const key=state.settings.controlMonth||openMonthKey(),mc=calcMonthlyControl(key),r=mc.row,cur=mc.derived.currentCash;
- const d=mc.derived,forecast=d.hasPending,usableCash=forecast?d.forecastCash:cur;
- document.getElementById("dashboardTop").innerHTML=[metric("Work month",fmtMonth(key+"-01"),r.closed?"Closed":(forecast?'Forecast before pending payments':'Current open month')),metric("Estimated cumulative profit",forecast&&!d.ready?'—':fmtUSD(mc.cumulativeProfit),"Baseline Sleek profit plus monthly cash reconciliation and pending payments"),metric(forecast?'Forecast cash after payments':'Current cash',usableCash===null?"—":fmtUSD(usableCash),forecast?'Actual bank cash adjusted only for pending payments':'Four company bank balances converted to US$'),metric("Dividends logged",fmtUSD(mc.dividends),"Includes dividends allocated to each monthly close")].join("");
+ const projection=companyTaxProjection();const d=mc.derived,forecast=d.hasPending,usableCash=forecast?d.forecastCash:cur;
+ document.getElementById("dashboardTop").innerHTML=[metric("Work month",fmtMonth(key+"-01"),r.closed?"Closed":(forecast?'Forecast before pending payments':'Current open month')),metric("Estimated cumulative profit",forecast&&!d.ready?'—':fmtUSD(mc.cumulativeProfit),"Sleek accounts plus subsequent work-month profit"),metric(forecast?'Forecast cash after payments':'Current cash',usableCash===null?"—":fmtUSD(usableCash),forecast?'Actual bank cash adjusted only for pending payments':'Four company bank balances converted to US$'),metric("Dividends logged",fmtUSD(mc.dividends),"Includes dividends allocated to each monthly close")].join("");
  document.getElementById('overviewDividendLabel').textContent=forecast?'FORECAST DIVIDEND AFTER PENDING PAYMENTS':'AVAILABLE DIVIDEND BEFORE CURRENT REQUEST';
  document.getElementById("safeDividend").textContent=forecast&&!d.ready?'—':fmtUSD(mc.safeAvailable);document.getElementById("safeDividendSub").textContent=`${forecast?'Forecast cash':'Cash'} capacity ${fmtUSD(mc.cashCapacity)} · profit capacity ${fmtUSD(mc.profitCapacity)}`;
  const md=monthDividendUSD(key);document.getElementById("potentialDividend").textContent=fmtUSD(md);document.getElementById("pendingDividendSub").textContent=md?"Dividend recorded for this monthly close.":"No dividend recorded for this monthly close yet.";
- document.getElementById("minCashRetain").textContent=forecast&&!d.ready?'—':fmtUSD(Math.max(0,mc.safeAvailable-md));document.getElementById("remainingCapacitySub").textContent="Calculated remaining capacity after the month's logged dividend.";
+ document.getElementById("minCashRetain").textContent=forecast&&!d.ready?'—':fmtUSD(mc.safeAvailable);document.getElementById("remainingCapacitySub").textContent="Calculated remaining capacity after the month's logged dividend.";
  document.getElementById('dividendBreakdownTitle').textContent=forecast?'Forecast dividend calculation':'Dividend calculation';
  document.getElementById("dividendBreakdown").innerHTML=`<div class="k">Estimated cumulative profit</div><div class="v">${forecast&&!d.ready?'—':fmtUSD(mc.cumulativeProfit)}</div><div class="k">Dividends logged</div><div class="v">(${fmtUSD(mc.dividends)})</div><div class="k">15% company-tax reserve</div><div class="v">(${fmtUSD(mc.taxReserve)})</div><div class="k">Profit capacity</div><div class="v"><b>${fmtUSD(mc.profitCapacity)}</b></div><div class="k">Actual bank cash</div><div class="v">${cur===null?'—':fmtUSD(cur)}</div>${forecast?`<div class="k">Income still to arrive</div><div class="v">${fmtUSD(d.pendingIncome,2)}</div><div class="k">Salary still to pay</div><div class="v">(${fmtUSD(d.pendingSalary,2)})</div><div class="k">Further expenses</div><div class="v">(${fmtUSD(d.remainingOther,2)})</div><div class="k">Forecast cash after payments</div><div class="v">${d.forecastCash===null?'—':fmtUSD(d.forecastCash,2)}</div>`:''}<div class="k">Cash capacity after tax reserve</div><div class="v"><b>${fmtUSD(mc.cashCapacity)}</b></div><div class="k total">${forecast?'Forecast available dividend':'Available dividend'}</div><div class="v total"><b>${forecast&&!d.ready?'—':fmtUSD(mc.safeAvailable)}</b></div>`;
  document.getElementById("personalCards").innerHTML=c&&!c.missing?[metric("Salary YTD",fmtSGD(c.salYTD),"Salary accounting basis"),metric("Personal tax accrued",fmtSGD(c.personalYTD),"Planning estimate"),metric("Forecast annual personal tax",fmtSGD(c.personalForecast),"Before entered reliefs"),metric("Personal reserve outstanding",fmtSGD(c.personalReserve),"Separate from company dividend")].join(""):metric("Personal tax","—","No Sleek snapshot loaded");
- document.getElementById("companyTaxCards").innerHTML=[metric("15% cash reserve",fmtUSD(mc.taxReserve),"Primary company-tax reserve used by Home"),metric("Estimated company tax",c&&!c.missing?fmtSGD(c.companyTax):"—","Detailed estimate from latest Sleek snapshot"),metric("Reserve rate",`${(n(state.settings.companyTaxReservePct)*100).toFixed(0)}%`,"No separate operating buffer"),metric("Other cash movements",mc.derived.expenses===null?"—":fmtUSD(mc.derived.expenses),forecast?"Includes entered further expenses; not an itemised ledger":"Inferred from bank movement; not an itemised ledger")].join("");
+ document.getElementById("companyTaxCards").innerHTML=[metric("15% cash reserve",fmtUSD(mc.taxReserve),"Primary company-tax reserve used by Home"),metric("Company tax payable to date",projection?fmtSGD(Math.max(0,projection.currentTax-projection.paidUSD*projection.fx),2):"—",projection?"Through "+fmtMonth(projection.through+"-01"):"Enter financial-year accounts"),metric("Reserve rate",`${(n(state.settings.companyTaxReservePct)*100).toFixed(0)}%`,"No separate operating buffer"),metric("Other cash movements",mc.derived.expenses===null?"—":fmtUSD(mc.derived.expenses),forecast?"Includes entered further expenses; not an itemised ledger":"Inferred from bank movement; not an itemised ledger")].join("");
  document.getElementById("reconciliation").innerHTML=`<div class="notice"><b>Monthly forecast:</b> Income and salary belong to the work month, even when they settle early the following month. Only payments not yet included in bank balances adjust forecast cash. Other cash movements are an inferred reconciliation, not verified itemised expenses. The 15% reserve rule is unchanged.</div>`;renderProposal();
 }
 function renderAll(){
@@ -1840,6 +1971,7 @@ document.getElementById("monthlyBody").addEventListener("change",e=>{
  const el=e.target,idx=el.dataset.midx;if(idx===undefined)return;
  const key=el.dataset.key;
  state.monthly[idx][key]=(key==="notes"||key==="salaryPaidDate")?el.value:maybeNum(el.value);
+ if(key==="salarySGD")state.monthly[idx].salaryPlanEdited=el.value!=="";
  if(key==="days")state.monthly[idx].comparisonDaysRecorded=el.value!=="";
  renderAll();
 });
@@ -1864,7 +1996,7 @@ function openActual(idx=null,preset=null){
  editingActual=idx;
  const a=preset||((idx===null)?{monthEnd:"",sales:0,expenses:0,wages:0,profit:0,cash:0,ar:0,ap:0,dueFrom:0,dueTo:0,dividendsYTD:0,retainedEarnings:0,incomeTaxPayable:0,taxAdjustments:0,currentTaxPaid:0,source:""}:state.actuals[idx]);
  document.getElementById("actualModalTitle").textContent=idx===null?"Add management-account snapshot":"Edit management-account snapshot";
- document.getElementById("actualFormFields").innerHTML=actualFields.map(([k,l,t,cls])=>`<div class="field ${cls||""}"><label>${l}</label><input name="${k}" type="${t}" ${t==="number"?'inputmode="decimal"':""} step="${t==="number"?".01":""}" value="${esc(a[k]??"")}"></div>`).join("");
+ document.getElementById("actualFormFields").innerHTML=actualFields.map(([k,l,t,cls])=>`<div class="field ${cls||""}"><label>${l}</label><input name="${k}" type="${t}" ${t==="number"?'inputmode="decimal"':""} step="${k==="fx"?"any":t==="number"?".01":""}" value="${esc(a[k]??"")}"></div>`).join("");
  document.getElementById("actualModal").classList.remove("hidden");
 }
 document.getElementById("newActualBtn").addEventListener("click",()=>openActual());
@@ -1872,7 +2004,10 @@ document.getElementById("actualForm").addEventListener("submit",e=>{
  e.preventDefault();const fd=new FormData(e.target),obj={};
  actualFields.forEach(([k,l,t])=>obj[k]=t==="number"?n(fd.get(k)):fd.get(k));
  if(!obj.monthEnd){alert("Month end is required.");return}
- if(editingActual===null){const ex=state.actuals.findIndex(a=>a.monthEnd===obj.monthEnd);if(ex>=0)state.actuals[ex]=obj;else state.actuals.push(obj)}else state.actuals[editingActual]=obj;
+ const existing=editingActual??state.actuals.findIndex(a=>a.monthEnd===obj.monthEnd);
+ if(existing>=0){
+  const old=state.actuals[existing];state.actuals[existing]={...old,...obj,preTaxProfit:obj.profit+n(old.taxExpense)};
+ }else state.actuals.push(obj);
  state.settings.selectedMonthEnd=obj.monthEnd;document.getElementById("actualModal").classList.add("hidden");renderAll();
 });
 document.getElementById("actualsBody").addEventListener("click",e=>{
@@ -1882,12 +2017,13 @@ document.getElementById("actualsBody").addEventListener("click",e=>{
 });
 
 const divFields=[
+ ["sourceMonth","Work month (if documented)","month"],
  ["period","Dividend period","text"],["requestDate","Request date","date"],["declarationDate","Declaration date","date"],["cashDate","Cash payment date","date"],["amountUSD","Amount — USD","number"],["fx","FX S$/US$","number"],
  ["status","Status","text"],["documentation","Documentation","text"],["reference","Sleek reference","text"],["handling","Cash / loan handling","text","span2"],["notes","Notes","text","span2"]
 ];
 const requestFields=[["declarationDate","Declaration / payment date","date"],["amountUSD","Dividend amount — USD","number"],["fx","FX S$/US$","number"],["notes","Notes","text","span2"]];
 function dividendFieldHtml(fields,d){
- return fields.map(([k,l,t,cls])=>`<div class="field ${cls||""}"><label>${l}</label><input name="${k}" type="${t}" ${t==="number"?'inputmode="decimal"':""} step="${t==="number"?".01":""}" value="${esc(d[k]??"")}"></div>`).join("");
+ return fields.map(([k,l,t,cls])=>`<div class="field ${cls||""}"><label>${l}</label><input name="${k}" type="${t}" ${t==="number"?'inputmode="decimal"':""} step="${k==="fx"?"any":t==="number"?".01":""}" value="${esc(d[k]??"")}"></div>`).join("");
 }
 function openDividend(idx=null){
  editingDividend=idx;
@@ -1922,7 +2058,7 @@ document.getElementById("dividendForm").addEventListener("submit",e=>{
   const obj={id:"d"+Date.now(),period:dividendPeriodFromDate(declarationDate),sourceMonth:key,requestDate:declarationDate,declarationDate,cashDate:declarationDate,amountUSD,fx,status:"Declared/Paid",documentation:"Complete",reference:"",handling:"Direct dividend",notes:fd.get("notes")||"Recorded directly in V6"};
   state.dividends.push(obj);
  }else{
-  const obj={id:state.dividends[editingDividend].id};
+  const obj={...state.dividends[editingDividend]};
   divFields.forEach(([k,l,t])=>obj[k]=t==="number"?n(fd.get(k)):fd.get(k));
   if(String(obj.status||"").toLowerCase().startsWith("requested")){
    if(!obj.requestDate){alert("Request date is required for a pending request.");return}
@@ -1952,6 +2088,74 @@ document.getElementById("dividendBody").addEventListener("click",e=>{
  if(e.target.dataset.deldiv!==undefined&&confirm("Delete this dividend entry?")){state.dividends.splice(Number(e.target.dataset.deldiv),1);renderAll()}
 });
 
+function renderReconciliation(key,mc){
+ const row=mc.row,invoice=mogServiceInvoice(key);
+ const difference=maybeNum(row.receiptUSD)===null?null:n(row.receiptUSD)-workIncomeUSD(row);
+ for(const [id,v] of [["receiptAmount",row.receiptUSD],["receiptDate",row.receiptDate],["settledSalary",row.salaryUSD],["payrollDate",row.salaryPaidDate]])inputVal(id,v);
+ const anchor=fiscalAccounts(key),cashProfit=cashReconciledProfitUSD(key),variance=cashProfit-mc.cumulativeProfit;
+ const detail=anchor?"Accounts through "+fmtMonth(anchor.monthEnd)+". ":"";
+ const reconciliation=detail+(key>=state.settings.baselineMonth&&fiscalPeriod(key).end===state.settings.fyEnd?"Cash-based profit differs from the accounts-based estimate by "+fmtUSD(variance,2)+".":"");
+ document.getElementById("settlementSummary").textContent=(invoice?"Invoice ":"Estimated income ")+fmtUSD(workIncomeUSD(row),2)+" · dividend "+fmtUSD(monthDividendUSD(key),2)+" · bank balances "+fmtDate(row.snapshotDate)+". "+(difference===null?"Receipt awaiting match.":Math.abs(difference)<.005?"Receipt matches invoice.":"Receipt difference "+fmtUSD(difference,2)+".")+" "+reconciliation;
+ const unresolved=difference!==null&&Math.abs(difference)>=.005?" Receipt differs by "+fmtUSD(difference,2)+".":"";
+ document.getElementById("profitReconciliation").textContent=reconciliation+unresolved;
+ if(key>String(state.settings.fyEnd||"9999-12").slice(0,7))document.getElementById("profitReconciliation").textContent+=" Review the year end in Settings before closing this month.";
+ document.getElementById("downloadRecovery").hidden=!readLocal("-recovery");
+ const end=state.settings.fyEnd;
+ if(end){
+  const close=fiscalAccounts(end.slice(0,7));
+  document.getElementById("rollReview").textContent="FY ends "+fmtDate(end)+". Latest accounts "+(close?fmtDate(close.monthEnd):"pending")+". Registered work-month dividends "+fmtUSD(cumulativeDividendsUSD(end.slice(0,7)),2)+". Company tax paid "+fmtUSD(state.settings.currentFYTaxPaidUSD,2)+".";
+ }
+}
+document.getElementById("saveSettlement").addEventListener("click",()=>{
+ const row=monthRow(state.settings.controlMonth),today=localISODate(),status=document.getElementById("settlementStatus");
+ const amount=id=>maybeNum(document.getElementById(id).value),date=id=>document.getElementById(id).value;
+ const received=amount("receiptAmount"),receivedDate=date("receiptDate"),salary=amount("settledSalary"),paidDate=date("payrollDate");
+ if(!row||received<0||salary<0||((received!==null)!==Boolean(receivedDate))||(paidDate&&salary===null)||paidDate>today||receivedDate>today){status.textContent="Check amounts and bank dates. A receipt needs both an amount and a date.";return;}
+ row.receiptUSD=received;row.receiptDate=receivedDate;row.salaryUSD=salary;row.salaryPaidDate=paidDate;
+ renderAll();status.textContent="Settlement saved.";
+});
+document.getElementById("downloadRecovery").addEventListener("click",()=>{
+ const payload=readLocal("-recovery");if(payload)downloadBlob(payload,"MOG_Finance_previous_local_copy.json","application/json");
+});
+document.getElementById("saveAssessment").addEventListener("click",()=>{
+ const key=document.getElementById("assessedEnd").value,tax=maybeNum(document.getElementById("assessedTax").value),status=document.getElementById("yearStatus");
+ if(!key||fiscalPeriod(key).end!==monthEndForKey(key)||tax===null||tax<0){status.textContent="Enter a financial year-end month and a nonnegative tax assessment.";return;}
+ state.annualCompanyTax??={};state.annualCompanyTax[monthEndForKey(key)]=tax;state.assessmentBasis??={};state.assessmentBasis[monthEndForKey(key)]=document.getElementById("assessmentKind").value;renderAll();status.textContent="Annual assessment saved.";
+});
+document.getElementById("rollYear").addEventListener("click",()=>{
+ const s=state.settings,end=s.fyEnd,status=document.getElementById("yearStatus"),retained=maybeNum(document.getElementById("rollOpening").value);
+ const last=state.actuals.find(a=>a.monthEnd===end);
+ if(!last||!end||localISODate()<=end||retained===null||!monthRow(end.slice(0,7))?.closed||state.monthly.some(r=>r.period>=s.fyStart&&r.period<=end&&!r.closed)){status.textContent="Complete the year’s work months, add Sleek’s final accounts and enter the reconciled opening balance.";return;}
+ if(!confirm("Open the next financial year with opening retained profit of "+fmtUSD(retained,2)+"? The completed year will be kept."))return;
+ const next=isoAddDays(end,1),newEnd=fiscalPeriod(next.slice(0,7)).end;
+ state.fiscalHistory??={};state.fiscalHistory[end]={start:s.fyStart,paidUSD:s.currentFYTaxPaidUSD,profit:last.profit,retainedEarnings:last.retainedEarnings,dividendsUSD:cumulativeDividendsUSD(end.slice(0,7)),fx:s.fx,suteEligible:s.suteEligible,corpRebatePct:s.corpRebatePct,corpRebateCapSGD:s.corpRebateCapSGD};
+ state.fiscalOpenings??={};state.fiscalOpenings[newEnd]={retained};s.fyStart=next;s.fyEnd=newEnd;s.currentFYTaxPaidUSD=0;s.baselineMonth=end.slice(0,7);s.baselineProfitUSD=0;
+ renderAll();status.textContent="New financial year opened.";
+});
+document.getElementById("previewGap").addEventListener("click",()=>{
+ const last=document.getElementById("gapLast").value,restart=document.getElementById("gapRestart").value,salaryEnd=document.getElementById("gapSalary").value;
+ const result=document.getElementById("gapResult"),fx=maybeNum(state.settings.fx);
+ if(!last||!restart||!salaryEnd||restart<=last||restart>shiftMonth(last,60)||!(fx>0)){result.textContent="Enter the last working month, salary end and restart within five years, and a positive planning FX.";return;}
+ const corp=new Map(),personal=new Map();let cash=0;
+ for(let k=shiftMonth(last,1);k<restart;k=shiftMonth(k,1)){
+  const work=taxWorkMonth(k,localISODate()),row=monthRow(k),salary=maybeNum(row?.salarySGD)??n(state.settings.monthlySalarySGD);
+  const salaryChange=k>salaryEnd?-salary:0;
+  const savedUSD=k>salaryEnd?(maybeNum(row?.salaryUSD)??salary/(forecastFx(row)||fx)):0;
+  const delta=savedUSD-work.revenue,end=fiscalPeriod(k).end,y=Number(k.slice(0,4));
+  cash+=delta;corp.set(end,(corp.get(end)||0)+delta);personal.set(y,(personal.get(y)||0)+salaryChange);
+ }
+ const parts=["Change in company cash after receipts and payroll settle "+fmtUSD(cash,2)+" before tax and dividends."];
+ for(const [end,delta] of corp){
+  const estimate=cumulativeEstimatedProfitUSD(end.slice(0,7)),adjustment=n(fiscalAccounts(end.slice(0,7))?.taxAdjustments);
+  parts.push("Company tax change, FY ending "+fmtDate(end)+": "+fmtSGD(corpTaxSGD((estimate+delta+adjustment)*fx)-corpTaxSGD((estimate+adjustment)*fx),2)+".");
+ }
+ for(const [year,delta] of personal){
+  const plan=state.personalTax?.years?.[year],p=plan&&calculatePersonalTax(plan,year);
+  parts.push(p?.valid?"Personal tax change for "+year+": "+fmtSGD(residentTax(Math.max(0,p.grossAnnual+delta-p.reliefTotal))-p.taxAnnual,2)+".":"Personal salary change for "+year+": "+fmtSGD(delta,2)+". Confirm that year’s tax profile on Tax for a personal tax estimate.");
+ }
+ result.textContent=parts.join(" ");
+});
+
 document.getElementById("saveSettingsBtn").addEventListener("click",()=>{
  document.querySelectorAll("[data-setting]").forEach(el=>{
   const k=el.dataset.setting,def=[...settingDefs.contract,...settingDefs.tax,...settingDefs.nes].find(d=>d[0]===k),type=def[2];
@@ -1973,14 +2177,31 @@ document.getElementById("importBackupInput").addEventListener("change",async e=>
  e.target.value="";
 });
 document.getElementById("exportSummaryBtn").addEventListener("click",()=>{
- const personalSummary=calculatePersonalTax(personalTaxPlan());
- const c=calc(),a=c.a,rows=[
-  ["MOG Finance Summary",fmtDate(c.selected)],["Revenue YTD USD",a.sales],["Profit YTD USD",a.profit],["Cash USD",a.cash],["Accounts Receivable USD",a.ar],
-  ["Dividends YTD USD",c.usedDivs],["Estimated Actual Company Tax YTD S$",c.companyTax],["15% Company Tax Pot USD",c.companyTaxReserve],["Minimum Cash Retain USD",c.minCash],
-  ["Safe Additional Dividend USD",c.safe],["Potential After A/R USD",c.afterAR],["Personal salary YTD S$",personalSummary.valid?personalSummary.salaryYTD:""],["Personal Tax Accrued YTD S$",personalSummary.valid?personalSummary.taxYTD:""],
-  ["Forecast Annual Personal Tax S$",personalSummary.valid?personalSummary.taxAnnual:""],["Personal Tax Still Payable S$",personalSummary.valid?personalSummary.annualUnpaid:""],["Personal Cash Set Aside S$",personalSummary.valid?personalSummary.saved??"":""],["Personal Year-End Savings Shortfall S$",personalSummary.valid?personalSummary.yearEndTopUp??"":""],["MOG Advantage vs NES S$",calculateComparison().advantage]
- ];
- downloadBlob(rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n"),`MOG_Finance_Summary_${c.selected}.csv`,"text/csv");
+ const historical=document.getElementById("exportPeriod").value,key=historical||state.settings.controlMonth||openMonthKey(),end=monthEndForKey(key);
+ const rows=[["Month",key],["Measure","Value","Period / basis"]];
+ const add=(label,val,basis)=>rows.push([label,val??"",basis]);
+ if(historical){
+  const a=state.actuals.find(x=>x.monthEnd===end);
+  if(!a){alert("Choose a month with a saved Sleek snapshot.");return;}
+  for(const [label,field] of [["Revenue YTD USD","sales"],["Profit YTD USD","profit"],["Cash USD","cash"],["Accounts receivable USD","ar"],["Accounts payable USD","ap"],["Accountant dividends USD","dividendsYTD"]])add(label,a[field],a.monthEnd);
+ }else{
+  const c=companyTaxProjection(),p=calculatePersonalTax(personalTaxPlan()),mc=calcMonthlyControl(key);
+  add("Estimated cumulative profit USD",mc.cumulativeProfit,key);add("Registered dividends USD",mc.dividends,key);
+  add("Cash USD",mc.derived.currentCash,mc.row.snapshotDate);add("Forecast cash USD",mc.derived.forecastCash,key);
+  add("Safe Additional Dividend USD",mc.derived.ready?mc.safeAvailable:null,key);add("Company tax reserve USD",mc.taxReserve,key);
+  if(c){add("Estimated company tax payable SGD",Math.max(0,c.currentTax-c.paidUSD*c.fx),c.through);add("Year-end company tax payable SGD",Math.max(0,c.annualTax-c.paidUSD*c.fx),state.settings.fyEnd);}
+  if(p.valid){add("Personal salary SGD",p.salaryYTD,personalMonthLabel(p.asOf));add("Personal tax accrued SGD",p.taxYTD,personalMonthLabel(p.asOf));add("Year-end personal tax before payments SGD",p.taxAnnual,personalYear+"-12");add("Personal cash set aside SGD",p.saved,personalMonthLabel(p.asOf));add("Personal year-end savings shortfall SGD",p.yearEndTopUp,personalYear+"-12");add("Personal income SGD",p.grossYTD,personalMonthLabel(p.asOf));add("Personal tax payable SGD",p.earnedUnpaid,personalMonthLabel(p.asOf));add("Year-end personal tax payable SGD",p.annualUnpaid,personalYear+"-12");}
+  const snapshot=latestActual();
+  if(snapshot){const historic=calc();add("Snapshot minimum cash to retain USD",historic.minCash,snapshot.monthEnd);add("Snapshot capacity after receivables USD",historic.afterAR,snapshot.monthEnd);}
+  if(snapshot)for(const [label,field] of [["Revenue YTD USD","sales"],["Accounts receivable USD","ar"],["Accounts payable USD","ap"]])add(label,snapshot[field],snapshot.monthEnd);
+  add("MOG advantage vs NES SGD",calculateComparison().advantage,localISODate().slice(0,4));
+ }
+ const csv=rows.map(r=>r.map(x=>'"'+String(typeof x==="number"?x.toFixed(2):x).replace(/"/g,'""')+'"').join(",")).join("\n");
+ downloadBlob(csv,"MOG_Finance_Summary_"+key+".csv","text/csv");
+});
+
+document.getElementById("assessedEnd").addEventListener("change",event=>{
+ const end=monthEndForKey(event.target.value);document.getElementById("assessedTax").value=state.annualCompanyTax?.[end]??"";document.getElementById("assessmentKind").value=state.assessmentBasis?.[end]||"Final assessment";
 });
 document.getElementById("resetBtn").addEventListener("click",()=>{if(confirm("Reset this app to a blank state? If Google Drive is connected, the blank state will also replace the cloud copy. Export a backup first if needed.")){state=ensureStateDefaults(clone(EMPTY_STATE));renderAll()}});
 
@@ -2027,50 +2248,83 @@ async function parseXlsx(file){
    grid[ref]=val;
   });return grid;
  }
- const pl=await sheetGrid("Profit and Loss"),bs=await sheetGrid("Balance Sheet");
- const colNum=ref=>{const m=ref.match(/[A-Z]+/i)[0].toUpperCase();let x=0;for(const ch of m)x=x*26+ch.charCodeAt(0)-64;return x};
- const rowNum=ref=>Number(ref.match(/\d+/)[0]);
- function entries(g){return Object.entries(g)}
- function cleanLabel(v){return String(v??"").toLowerCase().replace(/^\s*\d+\s*-\s*/,"").replace(/[\'"]/g,"").trim()}
- function findVal(g,label){
-  const target=cleanLabel(label);
-  const hit=entries(g).find(([r,v])=>cleanLabel(v)===target);if(!hit)return 0;
-  const [ref]=hit,row=rowNum(ref),col=colNum(ref);let found=null;
-  for(let c=col+1;c<=col+5;c++){const letters=(n=>{let s="";while(n){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)}return s})(c),v=g[letters+row];if(typeof v==="number")found=v}
-  return found===null?0:found;
+ const plName=["Profit and Loss","Profit and Loss Statement"].find(name=>sheets[name]);
+ if(!plName)throw new Error("Profit and loss sheet missing.");
+ const pl=await sheetGrid(plName),bs=await sheetGrid("Balance Sheet");
+ const monthPattern=/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep(?:t)?|Oct|Nov|Dec)[a-z]*[ -]+(20\d\d)$/i;
+ function headings(grid){
+  const cols={};
+  for(const [ref,value] of Object.entries(grid)){
+   const m=String(value).trim().match(monthPattern);
+   if(m){
+    const month="jan feb mar apr may jun jul aug sep oct nov dec".split(" ").indexOf(m[1].slice(0,3).toLowerCase())+1;
+    cols[m[2]+"-"+String(month).padStart(2,"0")]=ref.match(/^[A-Z]+/)[0];
+   }
+  }
+  return cols;
  }
- function sumCash(g){
-  let sum=0;for(const [ref,v] of entries(g)){if(typeof v!=="string")continue;const txt=v.toLowerCase();if(txt.includes("revolut ")||txt.includes("sleek business account")){const row=rowNum(ref),col=colNum(ref);let found=null;for(let c=col+1;c<=col+5;c++){const letters=(n=>{let s="";while(n){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)}return s})(c),x=g[letters+row];if(typeof x==="number")found=x}if(found!==null)sum+=found}}return sum;
+ const bsCols=headings(bs),plCols=headings(pl);
+ const key=Object.keys(bsCols).sort().at(-1);
+ if(!key||!plCols[key])throw new Error("Matching reporting month headings are required on both sheets.");
+ const monthEnd=monthEndForKey(key);
+ function value(grid,col,labels,optional=false){
+  const norm=v=>String(v).toLowerCase().replace(/^\s*\d+\s*-\s*/,"").replace(/['"]/g,"").trim();
+  const cell=Object.entries(grid).find(([,v])=>typeof v==="string"&&labels.includes(norm(v)));
+  if(!cell){if(optional)return null;throw new Error("Missing account line: "+labels[0]);}
+  const v=grid[col+cell[0].match(/\d+/)[0]];
+  if(typeof v!=="number")throw new Error("Missing amount for "+labels[0]+" in column "+col);
+  return v;
  }
- let monthEnd="";
- for(const [,v] of [...entries(bs),...entries(pl)])if(typeof v==="string"){
-  const m=v.match(/(?:As at|year ended)\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i);if(m){const d=new Date(m[1]);if(!isNaN(d)){monthEnd=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;break}}
+ const bal=(label,optional=true)=>value(bs,bsCols[key],[label],optional);
+ function pnl(k){
+  const col=plCols[k],get=(labels,opt)=>value(pl,col,labels,opt);
+  const sales=get(["sales"]),expenses=get(["total expenses","total expense (debit)"]),wages=get(["wages and salaries"],true)??0;
+  const profit=get(["profit for the year","profit / (loss) for the year","profit for the period","net profit"]);
+  const income=get(["total income (credit)","total trading income"],true)??sales;
+  if(Math.abs(income-expenses-profit)>.05)throw new Error("Profit does not reconcile to income less expenses for "+k+".");
+  return {sales,expenses,wages,profit,taxExpense:get(["income tax expense"],true)??0};
  }
- if(!monthEnd)throw new Error("Could not determine the management-account month end.");
- return {
-  monthEnd,sales:findVal(pl,"Sales"),expenses:findVal(pl,"Total Expense (Debit)"),wages:findVal(pl,"Wages and salaries"),profit:findVal(pl,"Profit for the year"),
-  cash:sumCash(bs),ar:findVal(bs,"Accounts Receivable"),ap:findVal(bs,"Accounts Payable"),dueFrom:findVal(bs,"Amount Due from Shareholder/Director (current)"),
-  dueTo:findVal(bs,"Amount Due to Shareholder/Director (current)"),dividendsYTD:Math.abs(findVal(bs,"Dividends paid")),retainedEarnings:findVal(bs,"Retained Earnings"),
-  incomeTaxPayable:findVal(bs,"Income Tax Payable"),currentYearEarnings:(findVal(bs,"Current Year Earnings")||findVal(bs,"Provisional Profit / Loss (Credit)")),taxAdjustments:0,currentTaxPaid:0,source:file.name
- };
+ const earnings=bal("current year earnings")??bal("provisional profit / loss (credit)");
+ let totals=pnl(key);
+ const periods=Object.keys(plCols).sort(),multiple=periods.length>1;
+ const cumulative=earnings!==null&&Math.abs(earnings-totals.profit)<=.05&&(!multiple||periods.filter(k=>k!==key).every(k=>{
+  if(!bsCols[k])return false;
+  const prior=value(bs,bsCols[k],["current year earnings","provisional profit / loss (credit)"],true);
+  return prior!==null&&Math.abs(prior-pnl(k).profit)<=.05;
+ }));
+ if(!cumulative&&(multiple||earnings!==null&&Math.abs(earnings-totals.profit)>.05)){
+  const start=fiscalPeriod(key).start.slice(0,7);
+  const prior=state.actuals.filter(a=>a.monthEnd>=start+"-01"&&a.monthEnd<monthEnd).sort((a,b)=>b.monthEnd.localeCompare(a.monthEnd))[0];
+  totals={sales:n(prior?.sales),expenses:n(prior?.expenses),wages:n(prior?.wages),profit:n(prior?.profit),taxExpense:n(prior?.taxExpense)};
+  for(let k=prior?shiftMonth(prior.monthEnd.slice(0,7),1):start;k<=key;k=shiftMonth(k,1)){
+   if(!plCols[k])throw new Error("Missing intervening accounts for "+k+". Import that month first.");
+   const m=pnl(k);for(const field of Object.keys(totals))totals[field]+=m[field];
+  }
+  if(earnings!==null&&Math.abs(earnings-totals.profit)>.05){
+   return {monthEnd,profit:earnings,profitOnly:true,taxExpense:totals.taxExpense,source:file.name};
+  }
+ }
+ let cash=0,banks=0;
+ for(const [ref,v] of Object.entries(bs))if(typeof v==="string"&&/revolut |sleek business account/i.test(v)){
+  const amount=bs[bsCols[key]+ref.match(/\d+/)[0]];if(typeof amount!=="number")throw new Error("Bank amount missing for "+key);cash+=amount;banks++;
+ }
+ if(!banks)throw new Error("No bank cash lines found for "+key);
+ return {monthEnd,...totals,preTaxProfit:totals.profit+totals.taxExpense,cash,ar:bal("accounts receivable")??0,ap:bal("accounts payable")??0,
+ dueFrom:bal("amount due from shareholder/director (current)")??0,dueTo:bal("amount due to shareholder/director (current)")??0,
+ dividendsYTD:Math.abs(bal("dividends paid")??0),retainedEarnings:bal("retained earnings")??0,incomeTaxPayable:bal("income tax payable")??0,
+ taxAdjustments:0,currentTaxPaid:0,source:file.name};
 }
 async function prepareSleekImport(file){
+ pendingXlsx=null;
  try{
-  let x=await parseXlsx(file);
-  const prior=[...state.actuals].filter(a=>a.monthEnd<x.monthEnd).sort((a,b)=>b.monthEnd.localeCompare(a.monthEnd))[0];
-  if(prior && n(x.currentYearEarnings)>0 && Math.abs(n(x.currentYearEarnings)-n(x.profit))>1){
-    const monthlySales=n(x.sales),monthlyWages=n(x.wages);
-    x.sales=n(prior.sales)+monthlySales;
-    x.wages=n(prior.wages)+monthlyWages;
-    x.profit=n(x.currentYearEarnings);
-    x.expenses=Math.max(0,x.sales-x.profit);
-    x.source=file.name+" — monthly P&L converted to cumulative using prior snapshot; profit tied to balance-sheet current-year earnings";
-  }else if(n(x.currentYearEarnings)>0){
-    x.profit=n(x.currentYearEarnings);
-    x.expenses=Math.max(0,n(x.sales)-n(x.profit));
-  }
-  delete x.currentYearEarnings;
+  const x=await parseXlsx(file);
   pendingXlsx=x;
+  const confirmButton=document.getElementById("confirmXlsxImport");
+  confirmButton.textContent=x.profitOnly?"Use verified profit only":"Add / replace snapshot";
+  if(x.profitOnly){
+   document.getElementById("importPreview").textContent="Prior periods have changed. Balance-sheet current-year earnings at "+fmtDate(x.monthEnd)+" are "+fmtUSD(x.profit,2)+". Only the tax profit checkpoint ("+fmtUSD(x.profit+x.taxExpense,2)+" before tax) can be used. Reconcile cumulative sales and expenses before importing a full snapshot.";
+   document.getElementById("importPreviewModal").classList.remove("hidden");return;
+  }
   document.getElementById("importPreview").innerHTML=`<div class="notice"><b>${esc(file.name)}</b> parsed locally.</div><div class="breakdown" style="margin-top:15px">
    <div class="k">Month end</div><div class="v">${fmtDate(x.monthEnd)}</div><div class="k">Sales YTD</div><div class="v">${fmtUSD(x.sales,2)}</div>
    <div class="k">Expenses YTD</div><div class="v">${fmtUSD(x.expenses,2)}</div><div class="k">Wages YTD</div><div class="v">${fmtUSD(x.wages,2)}</div>
@@ -2083,10 +2337,20 @@ async function prepareSleekImport(file){
 }
 document.getElementById("xlsxInput").addEventListener("change",async e=>{const file=e.target.files[0];e.target.value="";if(!file)return;await prepareSleekImport(file).catch(()=>{});});
 document.getElementById("confirmXlsxImport").addEventListener("click",()=>{
- if(!pendingXlsx)return;const i=state.actuals.findIndex(a=>a.monthEnd===pendingXlsx.monthEnd);if(i>=0)state.actuals[i]=pendingXlsx;else state.actuals.push(pendingXlsx);
- state.settings.selectedMonthEnd=pendingXlsx.monthEnd;state.settings.controlMonth=String(pendingXlsx.monthEnd).slice(0,7);pendingXlsx=null;document.getElementById("importPreviewModal").classList.add("hidden");renderAll();showPage("overview");
+ if(!pendingXlsx)return;
+ if(pendingXlsx.profitOnly){
+  const x=pendingXlsx;state.companyTaxHistory??={};state.companyTaxHistory[x.monthEnd]={monthEnd:x.monthEnd,profit:x.profit+x.taxExpense};const end=fiscalPeriod(x.monthEnd.slice(0,7)).end;
+  state.companyTaxBooks??={};if(!state.companyTaxBooks[end]||state.companyTaxBooks[end].monthEnd<=x.monthEnd)state.companyTaxBooks[end]=state.companyTaxHistory[x.monthEnd];
+  pendingXlsx=null;document.getElementById("importPreviewModal").classList.add("hidden");renderAll();showPage("tax");return;
+ }
+ const importedPeriod=fiscalPeriod(pendingXlsx.monthEnd.slice(0,7)).end;
+ if(state.companyTaxBooks?.[importedPeriod]?.monthEnd===pendingXlsx.monthEnd)delete state.companyTaxBooks[importedPeriod];
+ if(state.companyTaxHistory)delete state.companyTaxHistory[pendingXlsx.monthEnd];
+ const i=state.actuals.findIndex(a=>a.monthEnd===pendingXlsx.monthEnd);if(i>=0)state.actuals[i]={...state.actuals[i],...pendingXlsx,taxAdjustments:state.actuals[i].taxAdjustments??0,currentTaxPaid:state.actuals[i].currentTaxPaid??0};else state.actuals.push(pendingXlsx);
+ state.settings.selectedMonthEnd=pendingXlsx.monthEnd;pendingXlsx=null;document.getElementById("importPreviewModal").classList.add("hidden");renderAll();showPage("overview");
 });
 
+cloudDirty=readLocal("-pending")==="1";
 renderAll();
 appReady=true;
 updateCloudUI();

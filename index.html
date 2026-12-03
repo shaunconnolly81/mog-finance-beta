@@ -511,20 +511,27 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
   <div class="section-title" style="margin-top:0"><h3>Company tax</h3><small id="taxCompanyPeriod"></small></div>
   <div class="grid grid-3" id="taxCompanyCards"></div>
   <p class="small muted" id="taxCompanyNote"></p>
-  <div class="section-title"><h3>Personal tax</h3><small id="personalTaxBasis"></small></div>
+  <details class="tax-editor"><summary>Company forecast breakdown</summary>
+    <div id="taxCompanyMonths" class="table-wrap"></div>
+    <p class="small muted">Use the cumulative profit before tax for this financial year from Sleek. A later Sleek snapshot in the app takes precedence.</p>
+    <div class="form-grid personal-form"><div class="field"><label for="taxBookMonth">Accounts through</label><input type="month" id="taxBookMonth"></div>
+    <div class="field"><label for="taxBookProfit">Financial year profit before tax — US$</label><input type="number" step="0.01" id="taxBookProfit"></div></div>
+    <button class="btn" id="saveTaxBook">Save accounts figure</button><span id="taxBookStatus" role="status"></span>
+  </details>
+  <div class="section-title"><h3>Personal tax <select id="ptYear" aria-label="Personal income year"></select></h3><small id="personalTaxBasis"></small></div>
   <div class="grid grid-2" id="personalTaxResults" aria-live="polite"></div>
   <p class="small muted">Personal tax is paid from your personal account. Percentages show total tax as a share of income or profit, before payments. <span id="taxUSDNote"></span></p>
   <details class="tax-editor"><summary>Tax paid</summary>
     <div class="form-grid personal-form" style="margin-top:16px">
       <div class="field"><label for="taxCompanyPaidUSD">Company tax paid this financial year — US$</label><input id="taxCompanyPaidUSD" type="number" inputmode="decimal" min="0" step="0.01"></div>
-      <div class="field"><label for="ptPaid">Personal tax paid for 2026 income — S$</label><input id="ptPaid" type="number" inputmode="decimal" min="0" step="0.01"></div>
+      <div class="field"><label for="ptPaid">Personal tax paid for selected year — S$</label><input id="ptPaid" type="number" inputmode="decimal" min="0" step="0.01"></div>
     </div>
     <p class="small muted">Enter actual totals paid, including tax withheld. Exclude money only set aside and payments for earlier tax years. Company payments use the existing planning FX.</p>
     <button class="btn green" id="saveTaxPaidBtn">Save tax paid</button><p class="small muted" id="taxPaidStatus" role="status"></p>
   </details>
   <details class="tax-editor" id="taxIncomeSettings"><summary>Income & tax settings</summary>
   <div class="grid grid-2" style="margin-top:18px">
-    <div class="card"><h3 style="margin-top:0">Income for January–December 2026</h3><div class="form-grid personal-form">
+    <div class="card"><h3 style="margin-top:0">Income for the selected calendar year</h3><div class="form-grid personal-form">
       <div class="field span2"><label for="ptSalary">Monthly salary — S$</label><input id="ptSalary" type="number" inputmode="decimal" min="0" step="0.01"></div>
       <div class="field"><label for="ptSalaryStart">First salary month</label><select id="ptSalaryStart"></select></div>
       <div class="field"><label for="ptSalaryEnd">Last salary month</label><select id="ptSalaryEnd"></select></div>
@@ -535,8 +542,8 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
       <div class="span2 small muted">The exact SGD amount overrides the planning conversion. This rate is saved with the personal plan; later changes to company FX do not change it. Enter additional personal earnings only, excluding company invoice income and dividends.</div>
     </div></div>
     <div class="card"><h3 style="margin-top:0">Personal tax profile</h3><div class="form-grid personal-form">
-      <div class="field span2"><label for="ptResident">2026 tax residence</label><select id="ptResident"><option value="">Confirm tax residence</option><option value="SG">Singapore tax resident</option><option value="other">Other / needs review</option></select></div>
-      <div class="field"><label for="ptAge">Age on 31 December 2026</label><input id="ptAge" type="number" inputmode="numeric" min="0" max="120" step="1"></div>
+      <div class="field span2"><label for="ptResident">Tax residence for selected year</label><select id="ptResident"><option value="">Confirm tax residence</option><option value="SG">Singapore tax resident</option><option value="other">Other / needs review</option></select></div>
+      <div class="field"><label for="ptAge">Age on 31 December</label><input id="ptAge" type="number" inputmode="numeric" min="0" max="120" step="1"></div>
       <div class="field"><label for="ptAsOf">Income earned through</label><select id="ptAsOf"></select></div>
       <div class="field span2"><label for="ptReliefs">Other eligible annual personal reliefs — S$</label><input id="ptReliefs" type="number" inputmode="decimal" min="0" step="0.01"><div class="small muted">Exclude standard earned-income relief, which is added automatically. Include only eligible reliefs; total personal reliefs are capped at S$80,000.</div></div>
       <input id="ptSaved" type="hidden">
@@ -545,7 +552,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
     <div class="toolbar" style="margin-top:16px"><button class="btn green" id="personalSaveBtn">Save personal tax</button></div>
     <p class="small muted" id="personalTaxStatus" role="status"></p>
     <div class="section-title"><h3>Income used</h3></div><div class="card"><div class="breakdown" id="personalTaxBreakdown"></div></div>
-    <p class="small muted">2026 income / YA 2027. Standard earned-income relief is automatic; other eligible reliefs can be entered above. IRAS determines the final bill and payment deadline. <a class="source-link" href="https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-residency-and-tax-rates/individual-income-tax-rates" target="_blank" rel="noopener">IRAS rates</a></p>
+    <p class="small muted">Standard earned-income relief is automatic; other eligible reliefs can be entered above. IRAS determines the final bill and payment deadline. <a class="source-link" href="https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/tax-residency-and-tax-rates/individual-income-tax-rates" target="_blank" rel="noopener">IRAS rates</a></p>
   </details>
 </section>
 
@@ -903,7 +910,7 @@ function calculateComparison(year=localISODate().slice(0,4)){
  const mogCorpTax=corpTaxSGD(mogPBT);
  const mogCompanyAfter=mogPBT-mogCorpTax;
  const personalPlan=state.personalTax?.years?.[year];
- const personal=personalPlan?calculatePersonalTax(personalPlan):null;
+ const personal=personalPlan?calculatePersonalTax(personalPlan,Number(year)):null;
  const mogPersonalSalary=personal?.valid?personal.salaryAnnual:mogSalary;
  const mogOtherIncome=personal?.valid?personal.nesAnnual:0;
  const mogPersonalTax=personal?.valid?personal.taxAnnual:residentTax(Math.max(0,mogSalary-n(s.personalReliefsSGD)));
@@ -950,17 +957,22 @@ function saveHomeBank(){const old=state.currentBank||{};state.currentBank={...ol
 function createHomeDividendRequest(){const c=calc(),amount=n(document.getElementById("homeDividendAmount").value),safe=Math.max(0,c.safeAfterPending);if(amount<=0){alert("Enter a dividend request amount.");return}if(amount>safe+.01){alert(`The request exceeds the current safe amount of ${fmtUSD(safe,2)}.`);return}const date=localISODate();state.dividends.push({id:"d"+Date.now(),period:dividendPeriodFromDate(date),requestDate:date,declarationDate:"",cashDate:"",amountUSD:amount,fx:n(state.settings.fx),status:"Requested",documentation:"Pending",reference:"",handling:"Requested; not yet paid",notes:"Created from Monthly Control Centre"});renderAll()}
 
 /* Personal tax is a private, calendar-year plan independent of company accounts. */
-const PERSONAL_TAX_YEAR=2026;
-function defaultPersonalTaxPlan(){
- const now=localISODate(),year=Number(now.slice(0,4)),month=Number(now.slice(5,7));
- return {resident:'',age:null,monthlySalarySGD:maybeNum(state.settings.monthlySalarySGD),salaryStart:1,salaryEnd:12,nesUSD:0,nesMonth:1,nesFX:maybeNum(state.settings.fx),nesSGD:null,otherReliefsSGD:0,paidSGD:0,savedSGD:null,asOfMonth:year>PERSONAL_TAX_YEAR?12:year<PERSONAL_TAX_YEAR?0:month-1};
+let personalYear=Number(localISODate().slice(0,4));
+function completedSalaryMonths(year,today=localISODate()){
+ const month=Number(today.slice(5,7));
+ if(year!==Number(today.slice(0,4)))return year<Number(today.slice(0,4))?12:0;
+ return month-(today===monthEndForKey(today.slice(0,7))?0:1);
 }
-function personalTaxPlan(){return state.personalTax?.years?.[PERSONAL_TAX_YEAR]||defaultPersonalTaxPlan()}
-function calculatePersonalTax(p){
+function defaultPersonalTaxPlan(){
+
+ return {resident:'',age:null,monthlySalarySGD:maybeNum(state.settings.monthlySalarySGD),salaryStart:1,salaryEnd:12,nesUSD:0,nesMonth:1,nesFX:maybeNum(state.settings.fx),nesSGD:null,otherReliefsSGD:0,paidSGD:0,savedSGD:null,asOfMode:"auto"};
+}
+function personalTaxPlan(){return state.personalTax?.years?.[personalYear]||defaultPersonalTaxPlan()}
+function calculatePersonalTax(p,year=personalYear,today=localISODate()){
  const errors=[],amount=(key,label,optional=false)=>{const v=maybeNum(p[key]);if((v===null&&!optional)||(v!==null&&v<0))errors.push(label);return v};
  const monthly=amount('monthlySalarySGD','monthly salary'),nesUSD=amount('nesUSD','NES income'),otherReliefs=amount('otherReliefsSGD','other reliefs'),paid=amount('paidSGD','tax paid/withheld'),saved=amount('savedSGD','cash set aside',true);
  if(p.resident!=='SG')errors.push('Singapore tax residence');
- const age=maybeNum(p.age),start=maybeNum(p.salaryStart),end=maybeNum(p.salaryEnd),nesMonth=maybeNum(p.nesMonth),asOf=maybeNum(p.asOfMonth);
+ const age=maybeNum(p.age),start=maybeNum(p.salaryStart),end=maybeNum(p.salaryEnd),nesMonth=maybeNum(p.nesMonth),asOf=p.asOfMode==="manual"?maybeNum(p.asOfMonth):completedSalaryMonths(Number(year),today);
  if(age===null||!Number.isInteger(age)||age<0||age>120)errors.push('age');
  if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end>12||end<start)errors.push('salary months');
  if(!Number.isInteger(nesMonth)||nesMonth<1||nesMonth>12)errors.push('NES month');
@@ -968,7 +980,16 @@ function calculatePersonalTax(p){
  const exact=amount('nesSGD','exact NES SGD amount',true),fx=maybeNum(p.nesFX);
  if(exact===null&&nesUSD>0&&(fx===null||fx<=0))errors.push('NES conversion rate or exact SGD amount');
  if(errors.length)return {valid:false,errors};
- const salaryAnnual=monthly*(end-start+1),salaryYTD=monthly*Math.max(0,Math.min(asOf,end)-start+1),nesAnnual=exact!==null?exact:nesUSD>0?nesUSD*fx:0,nesYTD=asOf>=nesMonth?nesAnnual:0;
+ let salaryAnnual=0,salaryYTD=0;
+ for(let m=1;m<=12;m++){
+  const key=year+"-"+String(m).padStart(2,"0"),row=monthRow(key);
+  const earned=monthEndForKey(key)<=today&&(row?.closed||row?.salaryPaidDate||maybeNum(row?.salaryUSD)!==null||mogServiceInvoice(key));
+  const recorded=earned?maybeNum(row?.salarySGD):null;
+  const salary=recorded??(m>=start&&m<=end?monthly:0);
+  salaryAnnual+=salary;
+  if(m<=asOf)salaryYTD+=salary;
+ }
+ const nesAnnual=exact!==null?exact:nesUSD>0?nesUSD*fx:0,nesYTD=asOf>=nesMonth?nesAnnual:0;
  const grossAnnual=salaryAnnual+nesAnnual,grossYTD=salaryYTD+nesYTD,standardRelief=age<55?1000:age<60?6000:8000;
  const earnedRelief=Math.min(standardRelief,grossAnnual),reliefTotal=Math.min(80000,earnedRelief+otherReliefs),reliefYTD=Math.min(80000,Math.min(standardRelief,grossYTD)+otherReliefs);
  const chargeableAnnual=Math.max(0,grossAnnual-reliefTotal),chargeableYTD=Math.max(0,grossYTD-reliefYTD),taxAnnual=Math.round(residentTax(chargeableAnnual)*100)/100,taxYTD=Math.round(residentTax(chargeableYTD)*100)/100;
@@ -977,9 +998,9 @@ function calculatePersonalTax(p){
 }
 const personalTaxFields={ptResident:'resident',ptAge:'age',ptSalary:'monthlySalarySGD',ptSalaryStart:'salaryStart',ptSalaryEnd:'salaryEnd',ptNesUSD:'nesUSD',ptNesMonth:'nesMonth',ptNesFX:'nesFX',ptNesSGD:'nesSGD',ptReliefs:'otherReliefsSGD',ptPaid:'paidSGD',ptSaved:'savedSGD',ptAsOf:'asOfMonth'};
 function readPersonalTaxForm(){
- const p={};for(const [id,key] of Object.entries(personalTaxFields)){const value=document.getElementById(id).value;p[key]=key==='resident'?value:maybeNum(value)}return p;
+ const p={};for(const [id,key] of Object.entries(personalTaxFields)){const value=document.getElementById(id).value;p[key]=key==='resident'?value:maybeNum(value)}p.asOfMode=document.getElementById('ptAsOf').value==='auto'?'auto':'manual';return p;
 }
-function personalMonthLabel(month){return month===0?'Start of 2026':fmtMonth(`${PERSONAL_TAX_YEAR}-${String(month).padStart(2,'0')}-01`)}
+function personalMonthLabel(month){return month===0?'Start of '+personalYear:fmtMonth(`${personalYear}-${String(month).padStart(2,'0')}-01`)}
 function taxSummaryCard(label,payable,tax,gross,kind){
  const fx=maybeNum(state.settings.fx),usd=payable!==null&&fx!==null&&fx>0?`<div class="tax-usd">≈ ${fmtUSD(payable/fx,2)}</div>`:'';
  const amount=payable===null?'—':fmtSGD(payable,2),valid=gross!==null&&gross>0&&tax!==null,rate=valid?fmtPct(tax/gross,2):'—';
@@ -989,50 +1010,118 @@ function renderPersonalTaxResults(p){
  const c=calculatePersonalTax(p),results=document.getElementById('personalTaxResults'),breakdown=document.getElementById('personalTaxBreakdown'),basis=document.getElementById('personalTaxBasis'),status=document.getElementById('personalTaxStatus');
  if(!c.valid){
   results.innerHTML=taxSummaryCard('Tax payable to date',null,null,null,'income')+taxSummaryCard('Estimated payable at year end',null,null,null,'income');
-  breakdown.textContent='Needed: '+c.errors.join(', ')+'.';basis.textContent='Year ends 31 Dec 2026';status.textContent='Complete Income & tax settings.';
+  breakdown.textContent='Needed: '+c.errors.join(', ')+'.';basis.textContent='Year ends 31 Dec '+personalYear;status.textContent='Complete Income & tax settings.';
   document.getElementById('personalCards').innerHTML=metric('Personal tax plan','—','Open Tax to enter your income.');return;
  }
  const through=personalMonthLabel(c.asOf),money=v=>v===null?'—':fmtSGD(v,2);
  results.innerHTML=taxSummaryCard('Tax payable to date',c.earnedUnpaid,c.taxYTD,c.grossYTD,'income')+taxSummaryCard('Estimated payable at year end',c.annualUnpaid,c.taxAnnual,c.grossAnnual,'income');
  const rows=[['Salary through '+through,c.salaryYTD],['Additional NES income to date',c.nesYTD],['Total income to date',c.grossYTD],['Full-year income',c.grossAnnual],['Annual reliefs included',c.reliefTotal],['Personal tax paid',c.paid]];
  breakdown.innerHTML=rows.map(([label,value])=>`<div class="k">${esc(label)}</div><div class="v">${money(value)}</div>`).join('');
- basis.textContent=`Through ${through} · year ends 31 Dec 2026`;
+ basis.textContent=`Through ${through} · year ends 31 Dec ${personalYear} · YA ${personalYear+1}`;
  status.textContent=(c.exactNES?'Exact NES SGD amount used.':'NES uses the saved planning FX.')+(c.reliefsCapped?' Reliefs capped at S$80,000.':'');
- document.getElementById('personalCards').innerHTML=[metric('Personal income to date',money(c.grossYTD),`Through ${through}`),metric('Personal tax payable to date',money(c.earnedUnpaid),`Effective ${c.grossYTD>0?fmtPct(c.taxYTD/c.grossYTD,2):'—'}`),metric('Year-end personal tax payable',money(c.annualUnpaid),`Effective ${c.grossAnnual>0?fmtPct(c.taxAnnual/c.grossAnnual,2):'—'} · 31 Dec 2026`),metric('Personal tax paid',money(c.paid),'Recorded payments only')].join('');
+ document.getElementById('personalCards').innerHTML=[metric('Personal income to date',money(c.grossYTD),`Through ${through}`),metric('Personal tax payable to date',money(c.earnedUnpaid),`Effective ${c.grossYTD>0?fmtPct(c.taxYTD/c.grossYTD,2):'—'}`),metric('Year-end personal tax payable',money(c.annualUnpaid),`Effective ${c.grossAnnual>0?fmtPct(c.taxAnnual/c.grossAnnual,2):'—'} · 31 Dec ${personalYear}`),metric('Personal tax paid',money(c.paid),'Recorded payments only')].join('');
 }
 function renderPersonalTax(){
  renderCompanyTaxSummary();
  const fx=maybeNum(state.settings.fx);document.getElementById('taxUSDNote').textContent=fx!==null&&fx>0?`USD equivalents use planning FX S$${fx} per US$1.`:'A valid planning FX is needed for USD equivalents.';
  const months=Array.from({length:12},(_,i)=>`<option value="${i+1}">${esc(personalMonthLabel(i+1))}</option>`).join('');
  for(const id of ['ptSalaryStart','ptSalaryEnd','ptNesMonth'])document.getElementById(id).innerHTML=months;
- document.getElementById('ptAsOf').innerHTML='<option value="0">Start of 2026</option>'+months;
- const p=personalTaxPlan();for(const [id,key] of Object.entries(personalTaxFields))inputVal(id,p[key]);renderPersonalTaxResults(p);
+ const years=new Set([personalYear,Number(localISODate().slice(0,4)),...Object.keys(state.personalTax?.years||{}).map(Number),...state.monthly.map(r=>Number(r.period?.slice(0,4)))]);
+ const picker=document.getElementById('ptYear');picker.innerHTML=[...years].filter(y=>y>=2000&&y<=2200).sort().map(y=>`<option>${y}</option>`).join('');picker.value=personalYear;
+ document.getElementById('ptAsOf').innerHTML='<option value="auto">Automatic · completed months</option><option value="0">Start of year</option>'+months;
+ const p=personalTaxPlan();for(const [id,key] of Object.entries(personalTaxFields))inputVal(id,id==='ptAsOf'&&p.asOfMode!=='manual'?'auto':p[key]);renderPersonalTaxResults(p);
 }
 function savePersonalTax(){
  const p=readPersonalTaxForm(),c=calculatePersonalTax(p);if(!c.valid){renderPersonalTaxResults(p);document.getElementById('taxIncomeSettings').open=true;return;}
- state.personalTax=state.personalTax||{years:{}};state.personalTax.years=state.personalTax.years||{};state.personalTax.years[PERSONAL_TAX_YEAR]=p;
+ state.personalTax=state.personalTax||{years:{}};state.personalTax.years=state.personalTax.years||{};state.personalTax.years[personalYear]=p;
  renderAll();document.getElementById('personalTaxStatus').textContent='Personal tax saved.'+(accessToken?' Syncing privately to Drive.':' Connect Drive to sync.');
 }
 function saveTaxPaid(){
  const company=maybeNum(document.getElementById('taxCompanyPaidUSD').value),personal=maybeNum(document.getElementById('ptPaid').value),status=document.getElementById('taxPaidStatus');
  if(company===null||company<0||personal===null||personal<0){status.textContent='Enter actual amounts paid, or 0 if nothing paid.';return;}
- const p={...personalTaxPlan(),paidSGD:personal};state.personalTax=state.personalTax||{years:{}};state.personalTax.years=state.personalTax.years||{};state.personalTax.years[PERSONAL_TAX_YEAR]=p;
+ const p={...personalTaxPlan(),paidSGD:personal};state.personalTax=state.personalTax||{years:{}};state.personalTax.years=state.personalTax.years||{};state.personalTax.years[personalYear]=p;
  state.settings.currentFYTaxPaidUSD=company;
  renderAll();document.getElementById('taxPaidStatus').textContent='Tax payments saved.'+(accessToken?' Syncing privately to Drive.':' Connect Drive to sync.');
 }
 
-function renderCompanyTaxSummary(){
- const c=calc(),key=state.settings.controlMonth||openMonthKey(),mc=calcMonthlyControl(key),cards=document.getElementById('taxCompanyCards'),note=document.getElementById('taxCompanyNote'),s=state.settings;
- inputVal('taxCompanyPaidUSD',c.missing?n(s.currentFYTaxPaidUSD):c.taxPaid);
- const fx=maybeNum(s.fx),reserveSGD=fx!==null&&fx>0?mc.taxReserve*fx:null;
- const reserve=`<div class="card metric tax-stat"><div class="label">Held back for company tax</div><div class="value">${fmtUSD(mc.taxReserve,2)}</div><div class="tax-rate">${fmtPct(n(s.companyTaxReservePct,.15),0)} reserve policy</div><div class="tax-base">${reserveSGD===null?'Planning FX needed':`≈ ${fmtSGD(reserveSGD,2)}`}</div></div>`;
- if(c.missing){cards.innerHTML=taxSummaryCard('Tax payable to date',null,null,null,'profit')+taxSummaryCard('Estimated payable at year end',null,null,null,'profit')+reserve;document.getElementById('taxCompanyPeriod').textContent=s.fyEnd?`Year ends ${fmtDate(s.fyEnd)}`:'Company financial year';note.textContent='Company tax needs a management-accounts snapshot.';return;}
- // Apply the existing company-tax rules to the latest reconciled work-month profit.
- const live=mc.derived.ready,profitUSD=live?mc.cumulativeProfit:n(c.a.profit),profitSGD=profitUSD*c.fx,tax=live?corpTaxSGD(Math.max(0,(profitUSD+n(c.a.taxAdjustments))*c.fx)):c.companyTax,paidSGD=c.taxPaid*c.fx;
- cards.innerHTML=taxSummaryCard('Tax payable to date',Math.max(0,tax-paidSGD),tax,profitSGD,'profit')+taxSummaryCard('Estimated payable at year end',Math.max(0,c.fyTax-paidSGD),c.fyTax,c.fyPBT*c.fx,'profit')+reserve;
- document.getElementById('taxCompanyPeriod').textContent=`Through ${live?fmtMonth(key+'-01'):fmtMonth(c.selected)} · year ends ${s.fyEnd?fmtDate(s.fyEnd):'—'}`;
- note.textContent='Planning estimates, less recorded tax payments. Money held back is not treated as paid.';
+function taxWorkMonth(key,today){
+ const row=monthRow(key)||{},invoice=mogServiceInvoice(key),end=monthEndForKey(key);
+ if(invoice&&key<=today.slice(0,7))return {days:invoice.billedDays,revenue:invoice.revenueUSD,basis:"Invoice"};
+ const calendar=comparisonCalendar(key,"actual"),plan=comparisonCalendar(key,"forecast"),entries={};
+ const length=Number(end.slice(-2));
+ let actualDays=0,plannedDays=0;
+ for(let d=1;d<=length;d++){
+  const day=String(d).padStart(2,"0");
+  const actual=key+"-"+day<=today?normalizeWorkCalendarCode(calendar.days?.[day]):"";
+  const planned=normalizeWorkCalendarCode(plan.days?.[day]);
+  if(workCalendarCodes.has(actual)){entries[day]=actual;actualDays++;}
+  else if(workCalendarCodes.has(planned)){entries[day]=planned;plannedDays++;}
+ }
+ const actualComplete=end<=today&&(calendar.useDays||actualDays===length);
+ const counts=countCalendarDays(entries),actualWork=countCalendarDays(Object.fromEntries(Object.entries(calendar.days||{}).filter(([day])=>key+"-"+day<=today))).work;
+ const recorded=maybeNum(row.recordedRevenue);
+ if(!actualComplete&&end<=today&&row.closed&&recorded!==null)return {days:maybeNum(row.days),revenue:recorded,basis:"Monthly book"};
+ let days,basis;
+ if(actualComplete){days=actualWork;basis="Logged work";}
+ else if(plan.useDays||actualDays+plannedDays===length){days=counts.work;basis=actualDays?"Logged days + plan":"Calendar plan";}
+ else{
+  const target=maybeNum(row.days)??comparisonDaysPerForecastMonth;
+  const unknown=length-actualDays-plannedDays;
+  days=Math.min(counts.work+unknown,Math.max(counts.work,target-counts.vacation-counts.sick-counts.holidaysOff));
+  basis=actualDays?"Logged days + forecast":plannedDays?"Calendar + forecast":"Monthly forecast";
+ }
+ const revenue=days*(maybeNum(row.rate)??n(state.settings.mogDayRate))+(maybeNum(row.service)??n(state.settings.serviceFee));
+ return {days,revenue,basis};
 }
+
+function companyTaxProjection(today=localISODate()){
+ const s=state.settings,fx=maybeNum(s.fx),start=s.fyStart,end=s.fyEnd;
+ if(!(fx>0)||!start||!end||start>end)return null;
+ const usable=a=>a.monthEnd>=start&&a.monthEnd<=end&&a.monthEnd<=today&&maybeNum(a.profit)!==null;
+ const snapshot=state.actuals.filter(usable).sort((a,b)=>b.monthEnd.localeCompare(a.monthEnd))[0];
+ const book=state.companyTaxBooks?.[end];
+ const base=book&&usable(book)&&(!snapshot||book.monthEnd>=snapshot.monthEnd)?book:snapshot;
+ if(!base)return null;
+ const rows=[],from=base.monthEnd.slice(0,7),adjustment=n(snapshot?.taxAdjustments);
+ let current=n(base.profit),annual=current,through=from;
+ const cursor=new Date(base.monthEnd.slice(0,7)+"-01T00:00:00Z");
+ for(cursor.setUTCMonth(cursor.getUTCMonth()+1);cursor.toISOString().slice(0,7)<=end.slice(0,7);cursor.setUTCMonth(cursor.getUTCMonth()+1)){
+  const key=cursor.toISOString().slice(0,7),row=monthRow(key)||{},work=taxWorkMonth(key,today);
+  const salary=maybeNum(row.salaryUSD)??((maybeNum(row.salarySGD)??n(s.monthlySalarySGD))/(forecastFx(row)||fx));
+  const opex=maybeNum(row.actualOpexUSD)??maybeNum(row.opexForecast)??n(s.forecastMonthlyOpexUSD);
+  const profit=work.revenue+extraIncomeUSD(row)-salary-opex;
+  annual+=profit;
+  if(monthEndForKey(key)<=today){current+=profit;through=key;}
+  rows.push({key,...work,profit});
+ }
+ const tax=profit=>corpTaxSGD((profit+adjustment)*fx);
+ const paidUSD=Math.max(n(s.currentFYTaxPaidUSD),n(snapshot?.currentTaxPaid));
+ return {base,rows,through,current,annual,currentTax:tax(current),annualTax:tax(annual),fx,paidUSD};
+}
+
+function saveTaxBook(){
+ const end=state.settings.fyEnd,key=document.getElementById('taxBookMonth').value,monthEnd=monthEndForKey(key);
+ const profit=maybeNum(document.getElementById('taxBookProfit').value),status=document.getElementById('taxBookStatus');
+ if(!end||!monthEnd||monthEnd>localISODate()||monthEnd<state.settings.fyStart||monthEnd>end||profit===null){status.textContent=' Enter a completed month in the financial year and its cumulative profit.';return;}
+ state.companyTaxBooks??={};state.companyTaxBooks[end]={monthEnd,profit};
+ renderAll();status.textContent=' Accounts figure saved.';
+}
+
+function renderCompanyTaxSummary(){
+ const s=state.settings,key=s.controlMonth||openMonthKey(),mc=calcMonthlyControl(key);
+ const c=companyTaxProjection(),cards=document.getElementById('taxCompanyCards'),note=document.getElementById('taxCompanyNote');
+ inputVal('taxCompanyPaidUSD',c?.paidUSD??n(s.currentFYTaxPaidUSD));
+ const book=state.companyTaxBooks?.[s.fyEnd];
+ inputVal('taxBookMonth',book?.monthEnd?.slice(0,7));inputVal('taxBookProfit',book?.profit);
+ const fx=maybeNum(s.fx),reserveSGD=fx>0?mc.taxReserve*fx:null;
+ const reserve=`<div class="card metric tax-stat"><div class="label">Held back for company tax</div><div class="value">${fmtUSD(mc.taxReserve,2)}</div><div class="tax-rate">${fmtPct(n(s.companyTaxReservePct,.15),0)} reserve policy</div><div class="tax-base">Monthly Control · ${reserveSGD===null?'Planning FX needed':fmtSGD(reserveSGD,2)}</div></div>`;
+ const card=(label,profit,tax)=>taxSummaryCard(label,c?Math.max(0,tax-c.paidUSD*c.fx):null,tax,c?profit*c.fx:null,'profit');
+ cards.innerHTML=card('Tax payable to date',c?.current,c?.currentTax)+card('Estimated payable at year end',c?.annual,c?.annualTax)+reserve;
+ document.getElementById('taxCompanyPeriod').textContent=(c?'Through '+fmtMonth(c.through+'-01')+' · ':'')+'Year ends '+fmtDate(s.fyEnd);
+ note.textContent=c?`Sleek profit through ${fmtMonth(c.base.monthEnd)}. Later months use invoices or work estimates, recorded salary and expenses where available, and budgeted costs for gaps.`:'Enter a financial-year accounts figure and a valid planning exchange rate.';
+ document.getElementById('taxCompanyMonths').innerHTML=c?`<table><thead><tr><th>Month</th><th>Revenue basis</th><th>Days</th><th>Work income US$</th><th>Profit US$</th></tr></thead><tbody><tr><td>${fmtMonth(c.base.monthEnd)}</td><td>Sleek · year to date</td><td>—</td><td>—</td><td>${fmtUSD(c.base.profit,2)}</td></tr>${c.rows.map(r=>`<tr><td>${fmtMonth(r.key+'-01')}</td><td>${r.basis}</td><td>${r.days??'—'}</td><td>${fmtUSD(r.revenue,2)}</td><td>${fmtUSD(r.profit,2)}</td></tr>`).join('')}</tbody></table>`:'';
+}
+
 
 function renderAll(){
  const c=calc();
@@ -1710,6 +1799,8 @@ document.getElementById("cloudSaveNowBtn").addEventListener("click",manualSaveCl
 document.getElementById("cloudReloadBtn").addEventListener("click",manualReloadCloud);
 document.getElementById('personalSaveBtn').addEventListener('click',savePersonalTax);
 document.getElementById('saveTaxPaidBtn').addEventListener('click',saveTaxPaid);
+document.getElementById('saveTaxBook').addEventListener('click',saveTaxBook);
+document.getElementById('ptYear').addEventListener('change',event=>{personalYear=Number(event.target.value);renderPersonalTax();});
 for(const id of Object.keys(personalTaxFields))document.getElementById(id).addEventListener('input',()=>renderPersonalTaxResults(readPersonalTaxForm()));
 document.getElementById("dashboardMonth").addEventListener("change",e=>{state.settings.selectedMonthEnd=e.target.value;renderAll()});
 document.getElementById("controlMonth").addEventListener("change",e=>{editingClosedMonthKey="";state.settings.controlMonth=e.target.value;renderAll()});

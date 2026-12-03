@@ -738,7 +738,9 @@ function corpTaxSGD(taxable){
 }
 function revenueUsed(row){
  const invoice=mogServiceInvoice(monthKeyFromPeriod(row.period));
- return invoice?.revenueUSD??maybeNum(row.recordedRevenue)??(n(row.days)*n(row.rate)+n(row.service));
+ if(invoice)return invoice.revenueUSD;
+ if(row.closed&&maybeNum(row.recordedRevenue)!==null)return n(row.recordedRevenue);
+ return taxWorkMonth(monthKeyFromPeriod(row.period),localISODate()).revenue;
 }
 function salaryUSD(row){const val=maybeNum(row.salaryUSD);return val!==null?val:n(row.salarySGD)/Math.max(n(state.settings.fx),.0001)}
 function rowOpex(row){const actual=maybeNum(row.actualOpexUSD);if(actual!==null)return actual;const val=maybeNum(row.opexForecast);return val!==null?val:n(state.settings.forecastMonthlyOpexUSD)}
@@ -846,7 +848,7 @@ function calculateComparison(year=localISODate().slice(0,4)){
  const s=state.settings,fx=Math.max(n(s.fx),.0001),today=localISODate(),currentMonth=today.slice(0,7);
  const months=Array.from({length:12},(_,i)=>{
   const key=`${year}-${String(i+1).padStart(2,"0")}`;
-  const row=comparisonWorkMonth(key,currentMonth),monthEnd=monthEndForKey(key);
+  const row=comparisonWorkMonth(key,currentMonth),booking=monthRow(key),monthEnd=monthEndForKey(key);
   const actualCalendar=comparisonCalendar(key,"actual"),plan=comparisonCalendar(key,"forecast");
   const pastEntries=key<=currentMonth?actualCalendar.days||{}:{};
   const calendarActual=key<=currentMonth&&(actualCalendar.useDays||Object.keys(pastEntries).length===Number(monthEnd.slice(-2)));
@@ -856,13 +858,13 @@ function calculateComparison(year=localISODate().slice(0,4)){
   const plannedExact=plan.useDays||Object.keys(entries).length===Number(monthEnd.slice(-2));
   const days=actual
    ?(calendarActual?totals.work:n(row.days))
-   :(plannedExact?totals.work:Math.max(totals.work,comparisonDaysPerForecastMonth-totals.vacation-totals.sick-totals.holidaysOff));
+   :(plannedExact?totals.work:Math.max(totals.work,(maybeNum(booking?.days)??comparisonDaysPerForecastMonth)-totals.vacation-totals.sick-totals.holidaysOff));
   const holidayCountKnown=calendarActual||(!actual&&plannedExact)||totals.holidaysWorked>0||totals.holidaysOff>0;
   const holidays=holidayCountKnown?Math.min(days,totals.holidaysWorked):null;
   const invoice=mogServiceInvoice(key),invoiceDays=invoice?.billedDays??null;
   const billedDays=invoiceDays??(actual?maybeNum(row?.days):null);
-  const recordedRevenue=invoice?.revenueUSD??(actual?maybeNum(row?.recordedRevenue):null);
-  const mogRevenue=recordedRevenue??((billedDays??days)*n(row?.rate,s.mogDayRate)+n(row?.service,s.serviceFee));
+  const recordedRevenue=invoice?.revenueUSD??(row?.closed?maybeNum(row.recordedRevenue):null);
+  const mogRevenue=recordedRevenue??calculatedWorkIncomeUSD(booking,billedDays??days);
   const salary=maybeNum(row?.salarySGD)??n(s.monthlySalarySGD);
   const opex=maybeNum(row?.actualOpexUSD)??n(s.forecastMonthlyOpexUSD);
   return {key,actual,days,billedDays,invoiceDays,recordedRevenue,holidays,holidaysOff:totals.holidaysOff,vacation:totals.vacation,sick:totals.sick,mogRevenue,salary,opex};
@@ -1070,7 +1072,7 @@ function taxWorkMonth(key,today){
   days=Math.min(counts.work+unknown,Math.max(counts.work,target-counts.vacation-counts.sick-counts.holidaysOff));
   basis=actualDays?"Logged days + forecast":plannedDays?"Calendar + forecast":"Monthly forecast";
  }
- const revenue=days*(maybeNum(row.rate)??n(state.settings.mogDayRate))+(maybeNum(row.service)??n(state.settings.serviceFee));
+ const revenue=calculatedWorkIncomeUSD(row,days);
  return {days,revenue,basis};
 }
 
@@ -1373,7 +1375,7 @@ function saveWorkCalendar(form){
 }
 const settingDefs={
  contract:[
-  ["fx","Planning FX — S$ per US$","number","0.001"],["mogDayRate","Current MOG day rate — USD","number","0.01"],["serviceFee","Monthly service allowance — USD","number","0.01"],["monthlySalarySGD","Monthly salary — S$","number","1"],
+  ["fx","Planning FX — S$ per US$","number","0.001"],["mogDayRate","Current MOG day rate — USD","number","0.01"],["serviceFee","Service fee per month with booked days — USD","number","0.01"],["monthlySalarySGD","Monthly salary — S$","number","1"],
   ["fyStart","Company FY start","date"],["fyEnd","Company FY end","date"],["personalStart","Personal income year start","date"],["personalEnd","Personal income year end","date"],
   ["forecastMonthlyOpexUSD","Forecast monthly non-wage opex — USD","number","0.01"]
  ],
@@ -1561,8 +1563,12 @@ function monthPaymentInfo(r){
  return {incomeReceived,salaryPaid,fx,salarySGD,salary,remainingOther,pendingIncome,pendingSalary,hasPending,valid:salary!==null&&salary>=0&&(!hasPending||knownSalaryFX||fx!==null)};
 }
 function monthPaymentTiming(key){const [y,m]=key.split('-').map(Number),d=new Date(Date.UTC(y,m,1));const next=d.toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});return `For ${fmtMonth(key+'-01')} work: income normally 5–7 ${next}; salary normally 7–9 ${next}. Both appear on ${next} bank statements and belong to ${fmtMonth(key+'-01')} work.`}
-function calculatedWorkIncomeUSD(r){
- return Math.max(0,n(r?.days))*n(r?.rate,state.settings.mogDayRate)+n(r?.service,state.settings.serviceFee);
+function calculatedWorkIncomeUSD(row,bookedDays=row?.days){
+ const days=n(bookedDays);
+ if(days<=0)return 0;
+ const rate=maybeNum(row?.rate)??n(state.settings.mogDayRate);
+ const fee=maybeNum(row?.service)??n(state.settings.serviceFee);
+ return days*rate+fee;
 }
 function workIncomeUSD(r){
  return mogServiceInvoice(monthKeyFromPeriod(r?.period))?.revenueUSD??calculatedWorkIncomeUSD(r);
@@ -1712,7 +1718,7 @@ function renderHomeControl(){
  renderHomeDividendWarning(mc);
  document.getElementById("homeDividendNote").textContent=closed?(actual?`${fmtUSD(actual,2)} was declared and paid when this month was closed.`:'Month closed without a dividend.'):(forecast?'Declare & close records the entered dividend as paid and deducts it once from forecast cash after pending income, salary and further expenses.':`One click records the entered amount as declared, paid and complete, then closes ${fmtMonth(current+'-01')}.`);
  document.getElementById("homeClosedNote").classList.toggle('hidden',!closed||editing);document.getElementById("homeEditMonthBtn").classList.toggle('hidden',!closed||editing);document.getElementById("homeSaveCorrectionBtn").classList.toggle('hidden',!editing);document.getElementById("homeCreateRequestBtn").classList.toggle('hidden',closed);document.getElementById("saveHomeMonthBtn").classList.toggle('hidden',closed&&!editing);
- document.getElementById("homeEditHint").textContent=editing?'Editing historical month':`${fmtUSD(n(r.rate,state.settings.mogDayRate),2)}/day + ${fmtUSD(n(r.service,state.settings.serviceFee),0)} service`;
+ document.getElementById("homeEditHint").textContent=editing?'Editing historical month':`${fmtUSD(n(r.rate,state.settings.mogDayRate),2)}/day + ${fmtUSD(n(r.service,state.settings.serviceFee),0)} service when days are booked`;
  setHomeDisabled(readonly);document.getElementById('homeSalaryUSD').readOnly=!payment.salaryPaid;
  ['homeRemainingExpenses','homeForecastFX','homeDividendSnapshot'].forEach(id=>{document.getElementById(id).disabled=readonly});
  document.getElementById('homeCreateRequestBtn').disabled=!payment.valid||cur===null||!d.ready;

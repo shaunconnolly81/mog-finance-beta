@@ -409,7 +409,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
           <div class="standing-item"><span>Current cash</span><strong id="homeCurrentCash">—</strong></div>
           <div class="standing-item"><span id="homeExpenseLabel">Other cash movements (estimate)</span><strong id="homeAutoExpenses">—</strong></div>
           <div class="standing-item" id="homeTaxReserveStanding">
-            <span>15% tax reserve</span><strong id="homeTaxReserve">—</strong>
+            <span id="homeTaxReserveLabel">15% tax reserve</span><strong id="homeTaxReserve">—</strong>
             <span id="homeTaxReserveWarning" role="status"></span>
           </div>
           <div class="standing-item emphasis" id="homeDividendStanding"><span id="homeDividendLabel">Available dividend</span><strong id="homeSafeDividend">—</strong></div>
@@ -1779,20 +1779,22 @@ function dividendCapacityWarning(amount,capacity){
 }
 function renderHomeDividendWarning(mc){
  const amount=maybeNum(document.getElementById("homeDividendAmount").value);
- const warning=mc.row.closed||!mc.derived.ready?"":dividendCapacityWarning(amount,mc.safeAvailable);
+ const {row,derived}=mc;
+ const missingBalances=[row.revolutUSD,row.revolutSGD,row.sleekUSD,row.sleekSGD].some(value=>maybeNum(value)===null);
+ const warning=row.closed||missingBalances||!derived.ready?"":dividendCapacityWarning(amount,mc.safeAvailable);
  document.getElementById("homeDividendStanding").classList.toggle("over-estimate",Boolean(warning));
  document.getElementById("homeDividendWarning").textContent=warning;
 
- const {row,derived,taxReserve}=mc;
  const cash=derived.hasPending?derived.forecastCash:derived.currentCash;
- const missingBalances=[row.revolutUSD,row.revolutSGD,row.sleekUSD,row.sleekSGD].some(value=>maybeNum(value)===null);
  const previous=derived.previous;
  const carriedForward=!row.closed&&missingBalances&&previous?.source==="month"&&previous.cash!==null;
  const postDividendCash=row.closed
   ?(row.closeCashMode==="after-payments-and-dividend"?monthClosingCashUSD(row):maybeNum(row.postDividendCashUSD))
   :(cash===null?null:cash-Math.max(0,amount??0));
+ const reserveMonth=carriedForward?calcMonthlyControl(previous.key):mc;
+ const taxReserve=reserveMonth.taxReserve;
  const cashForReserve=carriedForward?previous.cash:postDividendCash;
- const shortfallCents=(carriedForward||derived.ready)&&cashForReserve!==null&&taxReserve>0
+ const shortfallCents=(carriedForward||(!missingBalances&&derived.ready))&&cashForReserve!==null&&taxReserve>0
   ?Math.round((taxReserve-cashForReserve)*100):0;
  let reserveWarning=shortfallCents>0
   ?`${fmtUSD(shortfallCents/100,2)} short of the reserve ${carriedForward?`(carried forward from ${fmtMonth(previous.key+"-01")})`:"after dividend"}`
@@ -1802,7 +1804,7 @@ function renderHomeDividendWarning(mc){
  }
  if(!reserveWarning&&(row.closed||carriedForward)){
   const key=carriedForward?previous.key:monthKeyFromPeriod(row.period);
-  const closedMonth=carriedForward?calcMonthlyControl(key):mc;
+  const closedMonth=reserveMonth;
   if(closedMonth.row.closeCashMode==="after-payments-and-dividend"&&closedMonth.derived.ready){
    const actual=monthDividendUSD(key);
    const closingCash=carriedForward?previous.cash:postDividendCash;
@@ -1819,7 +1821,13 @@ function renderHomeDividendWarning(mc){
   }
  }
  document.getElementById("homeTaxReserveStanding").classList.toggle("over-estimate",Boolean(reserveWarning));
- document.getElementById("homeTaxReserveWarning").textContent=reserveWarning;
+ const rate=Number((100*n(state.settings.companyTaxReservePct,.15)).toFixed(2));
+ document.getElementById("homeTaxReserveLabel").textContent=rate+"% tax reserve"+(carriedForward?" · "+fmtMonth(previous.key+"-01")+" close":"");
+ document.getElementById("homeTaxReserve").textContent=fmtUSD(taxReserve,2);
+ const carryNote=carriedForward&&!reserveWarning
+  ?fmtUSD(previous.cash,2)+(previous.forecast?" forecast closing cash":" closing cash")+" · "+fmtUSD(Math.max(0,previous.cash-taxReserve),2)+" above reserve"
+  :"";
+ document.getElementById("homeTaxReserveWarning").textContent=reserveWarning||carryNote;
 }
 function renderHomeControl(){
  const sel=document.getElementById("controlMonth");if(!sel)return;ensureOpenMonth();
@@ -1848,7 +1856,6 @@ function renderHomeControl(){
  document.getElementById("homeCurrentCash").textContent=cur===null?"—":fmtUSD(cur,2);
  document.getElementById("homeExpenseLabel").textContent=forecast?'Other cash movements + further expenses':'Other cash movements (estimate)';
  document.getElementById("homeAutoExpenses").textContent=exp===null?"—":(exp>=0?fmtUSD(exp,2):`+${fmtUSD(Math.abs(exp),2)} unexplained inflow`);
- document.getElementById("homeTaxReserve").textContent=fmtUSD(mc.taxReserve,2);
  document.getElementById("homeDividendLabel").textContent=forecast?'Forecast available dividend':'Available dividend';
  document.getElementById("homeSafeDividend").textContent=forecast&&!d.ready?'—':fmtUSD(mc.safeAvailable,2);
  document.getElementById("homeRecommendedDividend").textContent=forecast&&!d.ready?'—':fmtUSD(mc.recommended,0);
@@ -1858,7 +1865,7 @@ function renderHomeControl(){
  const postPosition=document.getElementById('homePostDividendPosition'),hasRecordedClose=closed&&r.closeCashMode==='after-payments-and-dividend';postPosition.classList.toggle('hidden',!hasRecordedClose);
  if(hasRecordedClose){const closing=monthClosingCashUSD(r);postPosition.textContent=`${forecast?'Forecast closing cash':'Closing cash'} after recorded dividend: ${closing===null?'—':fmtUSD(closing,2)}. Dividend ${fmtUSD(monthDividendUSD(current),2)} ${r.dividendsInSnapshot?'is already included in your bank balances':'has been deducted once from the post-payment balance'}. ${forecast?'Income/salary/further expenses remain forecast until confirmed. ':''}This closing balance carries into the next month.`;}
  const prev=d.previous;
- document.getElementById("homePreviousComparison").textContent=prev&&prev.cash!==null&&cur!==null?`Bank cash ${cur-prev.cash>=0?'+':'−'}${fmtUSD(Math.abs(cur-prev.cash),2)} versus previous ${prev.forecast?'forecast ':''}close. Prior-work-month income, salary and dividend are already included there. Other movements are inferred from cash, not an itemised expense total.`:'A prior closing cash position is needed to reconcile profit; forecast cash can still be viewed.';
+ document.getElementById("homePreviousComparison").textContent=prev&&prev.cash!==null&&cur!==null?`Bank cash ${cur-prev.cash>=0?'+':'−'}${fmtUSD(Math.abs(cur-prev.cash),2)} versus previous ${prev.forecast?'forecast ':''}close. Prior-work-month income, salary and dividend are already included there. Other movements are inferred from cash, not an itemised expense total.`:prev?.cash!=null?'Enter all four bank balances for this month to compare them with the previous close.':'A prior closing cash position is needed to reconcile profit; forecast cash can still be viewed.';
  document.getElementById("homeDividendBasis").textContent=`Profit capacity ${fmtUSD(mc.profitCapacity,0)} · ${forecast?'forecast ':''}cash capacity ${fmtUSD(mc.cashCapacity,0)}`;
  const actual=monthDividendUSD(current),amt=document.getElementById("homeDividendAmount");if(document.activeElement!==amt)amt.value=closed?(actual||""):(d.ready?mc.recommended||"":"");
  renderHomeDividendWarning(mc);

@@ -324,6 +324,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
 .tax-stat .tax-rate{font-size:21px;font-weight:750;color:var(--blue);margin-top:9px}
 .tax-stat .tax-base{font-size:12px;color:var(--muted);margin-top:4px}
 #page-tax .section-title{gap:12px;flex-wrap:wrap}
+#page-savings .card{margin-bottom:14px} #page-savings summary{font-weight:700;cursor:pointer} #page-savings form .btn{margin:12px 8px 8px 0} #page-savings .field input,#page-savings .field select{display:block;width:100%} #page-savings details>summary{padding:4px 0} #page-savings [hidden]{display:none!important} #page-savings .table-wrap{margin-top:12px} #page-savings .small{line-height:1.45}
 </style>
 <meta name="theme-color" content="#112D45">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -341,6 +342,7 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
     <button class="navbtn" data-page="overview"><span class="icon">◎</span>Finance Overview</button>
     <button class="navbtn" data-page="dividends"><span class="icon">◈</span>Dividends</button>
     <button class="navbtn" data-page="tax"><span class="icon">＄</span>Tax</button>
+    <button class="navbtn" data-page="savings"><span class="icon">◇</span>Savings &amp; Planning</button>
     <button class="navbtn" data-page="compare"><span class="icon">⇄</span>NES vs MOG</button>
     <button class="navbtn" data-page="settings"><span class="icon">⚙</span>Settings</button>
     <button class="navbtn" data-page="backup"><span class="icon">⇩</span>Backup & Data</button>
@@ -566,6 +568,18 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
   </details>
 </section>
 
+<section class="page" id="page-savings"><div class="page-head"><h2>Savings &amp; Planning</h2></div><div class="card"><h3>Cash through a contract gap</h3><p>Use personal cash including tax savings, and your usual spending excluding income tax. Match both balances to the same month end.</p>
+<form id="runwayPlan"><div class="form-grid"><label class="field">MOG bank statement at month end<select name="anchor" required></select></label><label class="field">Personal cash at that date — S$<input name="cash" type="number" min="0" step="0.01" inputmode="decimal" required></label><label class="field">Monthly personal spending — S$<input name="spend" type="number" min="0" step="0.01" inputmode="decimal" required></label><label class="field">Last billed work month<input name="last" type="month" required></label><label class="field">Pay salary through work month<input name="payEnd" type="month" required></label><label class="field">Restart work and salary in<input name="restart" type="month" required></label></div><button class="btn primary" type="submit">Save and compare</button><span role="status" class="small"></span></form>
+<div id="runwayReport"></div></div>
+<details class="card savings-detail" open><summary>Currency conversion costs</summary><p>Enter a completed USD-to-SGD conversion. Use an all-in quote available at the same time, for the same total USD outlay. Include any separate USD fee only if it is outside the principal.</p><label class="field">Start from a dated salary settlement<select id="salaryQuoteSource"></select></label>
+<form id="fxEntry"><div class="form-grid"><label class="field">Conversion date<input name="date" type="date" required></label><label class="field">USD principal converted<input name="principal" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><label class="field">Separate fee — US$<input name="fee" type="number" min="0" step="0.01" inputmode="decimal" value="0" required></label><label class="field">Actual SGD received, net of fees<input name="received" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><label class="field">Alternative quote, net SGD receivable<input name="quote" type="number" min="0.01" step="0.01" inputmode="decimal" required></label></div><button class="btn primary" type="submit">Save conversion</button><span role="status" class="small"></span></form>
+<div id="fxReport"></div></details>
+<details class="card savings-detail"><summary>Reimbursements and recurring costs</summary><p>Track a claim in its original currency or a monthly cost you can reduce. Update its status when invoiced, collected or when a lower bill arrives.</p>
+<form id="costEntry"><div class="form-grid"><label class="field">Description or invoice reference<input name="ref" type="text" maxlength="120" required></label><label class="field">Currency<select name="currency" required><option value="SGD">SGD</option><option value="USD">USD</option></select></label><label class="field">Item<select name="kind" required><option value="claim">Reimbursement</option><option value="cost">Recurring cost</option></select></label><label class="field">Claim or original monthly cost<input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><label class="field">Next review or renewal<input name="review" type="date"></label><label class="field">Status<select name="stage" required><option value="open">To invoice</option><option value="billed">Invoiced</option><option value="recovered">Received</option></select></label><label class="field">New monthly cost<input name="reduced" type="number" min="0" step="0.01" inputmode="decimal" required></label><label class="field">Verified lower bills to date<input name="cycles" type="number" min="0" step="1" inputmode="numeric" required></label></div><button class="btn primary" type="submit">Save item</button><span role="status" class="small"></span></form>
+<div id="costReport"></div></details>
+<details class="card savings-detail"><summary>Personal tax saving with SRS</summary><p>Preview an additional eligible contribution using a saved Singapore-resident Tax profile. Include existing SRS relief once in that profile before comparing.</p>
+<form id="srsPlan"><div class="form-grid"><label class="field">Personal income year<select name="year" required></select></label><label class="field">Contribution limit for that year<select name="category" required><option value="">Choose status</option><option value="local">Singapore citizen or permanent resident</option><option value="foreign">Foreigner</option></select></label><label class="field">Already contributed this year — S$<input name="prior" type="number" min="0" step="0.01" inputmode="decimal" required></label><label class="field">Additional contribution to compare — S$<input name="extra" type="number" min="0" step="0.01" inputmode="decimal" required></label></div><button class="btn primary" type="submit">Compare contribution</button><span role="status" class="small"></span></form>
+<div id="srsReport" role="status"></div><p class="small">Early withdrawals generally attract tax and a 5% penalty. Check eligibility, available cash and your bank’s year-end deadline. <a href="https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/special-tax-schemes/srs-contributions" target="_blank" rel="noopener">IRAS contribution rules</a> · <a href="https://www.iras.gov.sg/taxes/individual-income-tax/basics-of-individual-income-tax/special-tax-schemes/tax-on-srs-withdrawals" target="_blank" rel="noopener">Withdrawal rules</a></p></details></section>
 <section class="page" id="page-compare">
   <div class="page-head"><div><h2>NES vs MOG</h2><p>Your recorded MOG work and the forecast for the rest of the year, compared with the old NES package.</p></div><div class="field"><label for="compareYear">Comparison year</label><select id="compareYear"></select></div></div>
   <div class="grid grid-3" id="compareCards"></div>
@@ -1451,7 +1465,7 @@ function renderStorage(){
 }
 
 
-function hasFinanceData(){return !!(state.actuals?.length||state.monthly?.length||state.dividends?.length||state.currentBank||Object.keys(state.personalTax?.years||{}).length||Object.keys(state.comparisonCalendars||{}).length);}
+function hasFinanceData(){return !!(state.savingsPlanning||state.actuals?.length||state.monthly?.length||state.dividends?.length||state.currentBank||Object.keys(state.personalTax?.years||{}).length||Object.keys(state.comparisonCalendars||{}).length);}
 function setCloudPill(text,kind=""){
  const p=document.getElementById("cloudPill");if(!p)return;p.textContent=text;p.className="cloud-pill"+(kind?" "+kind:"");
 }
@@ -1909,7 +1923,7 @@ function renderDashboard(c){
  document.getElementById("reconciliation").innerHTML=`<div class="notice"><b>Monthly forecast:</b> Income and salary belong to the work month, even when they settle early the following month. Only payments not yet included in bank balances adjust forecast cash. Other cash movements are an inferred reconciliation, not verified itemised expenses. The 15% reserve rule is unchanged.</div>`;renderProposal();
 }
 function renderAll(){
- const c=calc();renderMonthSelect();if(!c.missing){renderDashboard(c);renderDividends(c)}renderHomeControl();renderCompare();renderMonthly();renderActuals();renderSettings();renderStorage();renderPersonalTax();document.getElementById("monthPill").textContent=fmtMonth((state.settings.controlMonth||openMonthKey())+"-01");saveState();
+ const c=calc();renderMonthSelect();if(!c.missing){renderDashboard(c);renderDividends(c)}renderHomeControl();renderCompare();renderMonthly();renderActuals();renderSettings();renderStorage();renderPersonalTax();renderSavings();document.getElementById("monthPill").textContent=fmtMonth((state.settings.controlMonth||openMonthKey())+"-01");saveState();
 }
 function showPage(name){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
@@ -2349,6 +2363,193 @@ document.getElementById("confirmXlsxImport").addEventListener("click",()=>{
  const i=state.actuals.findIndex(a=>a.monthEnd===pendingXlsx.monthEnd);if(i>=0)state.actuals[i]={...state.actuals[i],...pendingXlsx,taxAdjustments:state.actuals[i].taxAdjustments??0,currentTaxPaid:state.actuals[i].currentTaxPaid??0};else state.actuals.push(pendingXlsx);
  state.settings.selectedMonthEnd=pendingXlsx.monthEnd;pendingXlsx=null;document.getElementById("importPreviewModal").classList.add("hidden");renderAll();showPage("overview");
 });
+
+const savingEl=id=>document.getElementById(id);
+function planningData(){return state.savingsPlanning||{};}
+function savePlanning(values){state.savingsPlanning={...planningData(),...values};saveState();}
+function planningTable(head,rows){
+ return '<div class="table-wrap"><table><thead><tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(cells=>'<tr>'+cells.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function balanceAnchors(){
+ return state.monthly.filter(r=>r.snapshotDate&&r.snapshotDate===monthEndForKey(r.period.slice(0,7))&&r.snapshotDate<=localISODate()&&[r.revolutUSD,r.revolutSGD,r.sleekUSD,r.sleekSGD].every(v=>maybeNum(v)!==null)).sort((a,b)=>b.snapshotDate.localeCompare(a.snapshotDate));
+}
+function salaryForPlan(row){
+ return maybeNum(row?.salarySGD)??n(state.settings.monthlySalarySGD);
+}
+function gapProjection(plan,anchor,taxDue,delay){
+ const start=plan.anchor,restart=shiftMonth(plan.restart,delay),end=shiftMonth(plan.restart,3),fx=forecastFx(anchor);
+ const events=new Map();
+ function transfer(date,company,person){
+  const month=date.slice(0,7);
+  if(month<=start||month>end)return;
+  const event=events.get(month)||{company:0,person:0};
+  event.company+=company;event.person+=person;events.set(month,event);
+ }
+ // Old work can settle after the opening statement. Its dated transactions take precedence.
+ const historic=new Set(state.monthly.filter(r=>r.period.slice(0,7)<start&&(r.receiptDate>anchor.snapshotDate||r.salaryPaidDate>anchor.snapshotDate)).map(r=>r.period.slice(0,7)));
+ const keys=[...historic];
+ for(let k=start;k<end;k=shiftMonth(k,1))keys.push(k);
+ for(const k of keys){
+  const r=monthRow(k)||{},next=shiftMonth(k,1),gap=k>plan.last&&k<restart;
+  const paySalary=k<=plan.payEnd||k>=restart,invoice=mogServiceInvoice(k);
+  const receipt=maybeNum(r.receiptUSD)??(gap&&!invoice?0:taxWorkMonth(k,localISODate()).revenue);
+  const info=k===start?monthPaymentInfo(anchor):null;
+  if(r.receiptDate||(k>=start&&!info?.incomeReceived)){
+   transfer(r.receiptDate||next+'-07',receipt+extraIncomeUSD(r),0);
+  }
+  if(r.salaryPaidDate||(k>=start&&!info?.salaryPaid&&paySalary)){
+   const salary=salaryForPlan(r);
+   transfer(r.salaryPaidDate||next+'-09',-(maybeNum(r.salaryUSD)??salary/(forecastFx(r)||fx)),salary);
+  }
+ }
+ for(const d of state.dividends){
+  if(d.cashDate>anchor.snapshotDate&&d.handling==='Direct dividend')transfer(d.cashDate,-n(d.amountUSD),n(d.amountUSD)*(maybeNum(d.fx)||fx));
+ }
+ const held=calcMonthlyControl(start).taxReserve;
+ let company=monthSnapshotCashUSD(anchor)-held,person=plan.cash-taxDue;
+ const rows=[{month:start,company,person}], opening=rows[0];
+ for(let month=shiftMonth(start,1);month<=end;month=shiftMonth(month,1)){
+  const movement=events.get(month)||{company:0,person:0};
+  company+=movement.company-rowOpex(monthRow(month)||{});
+  person+=movement.person-plan.spend;
+  rows.push({month,company,person});
+ }
+ const low=field=>rows.reduce((lowest,row)=>row[field]<lowest[field]?row:lowest,opening);
+ return {rows,company:low('company'),person:low('person'),held,taxDue};
+}
+function runwayOutput(){
+ const out=savingEl('runwayReport'),p=planningData().runway;
+ if(!p){out.textContent='Save your personal cash, spending and work dates to see both forecasts.';return;}
+ const r=balanceAnchors().find(a=>a.period.slice(0,7)===p.anchor);
+ const year=Number(p.anchor.slice(0,4)),profile=state.personalTax?.years?.[year];
+ const tax=profile&&calculatePersonalTax(profile,year);
+ if(!r||!(forecastFx(r)>0)||!tax?.valid){out.textContent='This forecast needs the matching complete month-end bank statement, a positive planning FX and a completed personal Tax profile for '+year+'.';return;}
+ const normal=gapProjection(p,r,tax.annualUnpaid,0),late=gapProjection(p,r,tax.annualUnpaid,2);
+ const low=(x,key,fmt)=>fmt(x[key][key],2)+' · '+fmtMonth(x[key].month);
+ const start=normal.rows[0],months=p.spend?Math.max(0,start.person)/p.spend:null;
+ out.innerHTML='<p><strong>Personal cash after tax reserve '+fmtSGD(start.person,2)+'</strong> · '+(months===null?'Monthly spending is zero.':months.toFixed(1)+' months of spending before any more income.')+'</p>'+
+ planningTable(['Lowest month-end balance after reserves','Planned restart','Restart two months later'],[['Personal',low(normal,'person',fmtSGD),low(late,'person',fmtSGD)],['MOG',low(normal,'company',fmtUSD),low(late,'company',fmtUSD)]])+
+ '<p class="small">Both forecasts run through '+fmtMonth(normal.rows.at(-1).month)+'. Opening reserves are held fixed: '+fmtSGD(normal.taxDue,2)+' for personal tax on '+year+' income and '+fmtUSD(normal.held,2)+' for MOG. Future tax accrual, new dividends and unrecorded one-off costs are excluded. Monthly operating costs and personal spending continue through the gap. Work and salary normally settle the following month. Dated settlements and recorded invoices take precedence.</p>'+
+ personalCashChange(p)+
+ '<details><summary>Monthly balances after reserves</summary>'+planningTable(['Month','Personal · plan','MOG · plan','Personal · later','MOG · later'],normal.rows.map((v,i)=>[fmtMonth(v.month),fmtSGD(v.person),fmtUSD(v.company),fmtSGD(late.rows[i].person),fmtUSD(late.rows[i].company)]))+'</details>';
+}
+function personalCashChange(p){
+ const prior=planningData().cashHistory?.[shiftMonth(p.anchor,-1)];
+ if(maybeNum(prior)===null)return '';
+ return '<p>Personal cash change since the previous month end: '+fmtSGD(p.cash-prior,2)+'. This includes transfers into or out of the accounts you counted.</p>';
+}
+function configurePlanOptions(select,entries,selected){
+ const html=entries.map(([value,label])=>'<option value="'+esc(value)+'">'+esc(label)+'</option>').join('');
+ if(select.innerHTML!==html)select.innerHTML=html;
+ if(entries.some(([v])=>v===selected))select.value=selected;
+}
+function renderSavings(){
+ const run=savingEl('runwayPlan'),srs=savingEl('srsPlan'),saved=planningData().runway;
+ const entries=balanceAnchors().map(r=>[r.period.slice(0,7),fmtDate(r.snapshotDate)]);
+ configurePlanOptions(run.elements.anchor,entries,run.elements.anchor.value||saved?.anchor);
+ if(saved&&run.dataset.loaded!==JSON.stringify(saved)){
+  for(const [k,v] of Object.entries(saved))if(run.elements[k])run.elements[k].value=v;
+  run.dataset.loaded=JSON.stringify(saved);
+ }
+ if(!saved&&run.dataset.loaded){run.reset();delete run.dataset.loaded;}
+ const years=Object.keys(state.personalTax?.years||{}).sort().reverse().map(y=>[y,y]);
+ configurePlanOptions(srs.elements.year,years,srs.elements.year.value||localISODate().slice(0,4));
+ const settled=state.monthly.filter(r=>r.salaryPaidDate&&Number(r.salaryUSD)>0&&Number(r.salarySGD)>0).sort((a,b)=>b.salaryPaidDate.localeCompare(a.salaryPaidDate));
+ configurePlanOptions(savingEl('salaryQuoteSource'),[['','Enter manually'],...settled.map(r=>[r.period,fmtMonth(r.period)+' · '+fmtDate(r.salaryPaidDate)])],savingEl('salaryQuoteSource').value);
+ runwayOutput();renderPlanningLogs();
+}
+savingEl('salaryQuoteSource').onchange=e=>{
+ const row=state.monthly.find(r=>r.period===e.target.value),f=savingEl('fxEntry');
+ if(!row)return;
+ f.elements.date.value=row.salaryPaidDate;f.elements.principal.value=row.salaryUSD;f.elements.received.value=row.salarySGD;
+ f.elements.quote.value='';f.elements.fee.value='0';e.target.value='';
+ f.querySelector('[role=status]').textContent='Check the net amounts and any separate fee against the conversion receipt.';
+};
+savingEl('runwayPlan').onsubmit=e=>{
+ e.preventDefault();const f=e.currentTarget,p=Object.fromEntries(new FormData(f));p.cash=Number(p.cash);p.spend=Number(p.spend);
+ if(p.last<p.anchor||p.payEnd<p.anchor||p.restart<=p.last||p.payEnd>=p.restart||p.restart>shiftMonth(p.anchor,60)){f.querySelector('[role=status]').textContent='Use dates from the statement month onward, with a restart after the last billed and salary months, within five years.';return;}
+ savePlanning({runway:p,cashHistory:{...planningData().cashHistory,[p.anchor]:p.cash}});renderSavings();f.querySelector('[role=status]').textContent='Plan saved.';
+};
+function conversionResult(r){
+ const outlay=Number(r.principal)+Number(r.fee);
+ return {allIn:Number(r.received)/outlay,difference:Number(r.received)-Number(r.quote)};
+}
+function costStages(){
+ const f=savingEl('costEntry'),cost=f.elements.kind.value==='cost',selected=f.elements.stage.value;
+ configurePlanOptions(f.elements.stage,cost?[['review','Under review'],['changed','Lower cost verified']]:[['open','To invoice'],['billed','Invoiced'],['recovered','Received']],selected);
+ for(const k of ['reduced','cycles']){
+  const input=f.elements[k],visible=cost&&(k==='reduced'||f.elements.stage.value==='changed');
+  input.disabled=!visible;input.closest('label').hidden=!visible;
+ }
+}
+savingEl('costEntry').elements.kind.onchange=costStages;
+savingEl('costEntry').elements.stage.onchange=costStages;
+function logEditor(group,formId,fields,validate){
+ const f=savingEl(formId);
+ f.onsubmit=e=>{
+  e.preventDefault();const item=Object.fromEntries(new FormData(f)),error=validate(item);
+  const status=f.querySelector('[role=status]');
+  if(error){status.textContent=error;return;}
+  const items=[...(planningData()[group]||[])],id=f.dataset.edit||crypto.randomUUID(),idx=items.findIndex(x=>x.id===id);
+  if(f.dataset.edit&&(idx<0||JSON.stringify(items[idx])!==f.dataset.original)){status.textContent='This entry changed. Reopen it before saving.';return;}
+  const record={...item,id};if(idx<0)items.push(record);else items[idx]=record;
+  savePlanning({[group]:items});reset();renderPlanningLogs();status.textContent='Saved.';
+ };
+ function reset(){f.reset();delete f.dataset.edit;delete f.dataset.original;if(group==='costs')costStages();f.querySelector('.cancel-edit').hidden=true;}
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='btn cancel-edit';cancel.textContent='Cancel edit';cancel.hidden=true;cancel.onclick=reset;f.append(cancel);
+ return id=>{
+  const row=(planningData()[group]||[]).find(x=>x.id===id);if(!row)return;
+  f.reset();for(const k of fields){if(k in row)f.elements[k].value=row[k];if(group==='costs'&&(k==='kind'||k==='stage'))costStages();}
+  f.dataset.edit=id;f.dataset.original=JSON.stringify(row);cancel.hidden=false;
+  f.querySelector('[role=status]').textContent='Editing saved entry.';f.scrollIntoView({block:'center'});
+ };
+}
+const editFX=logEditor('conversions','fxEntry',['date','principal','fee','received','quote'],r=>r.date>localISODate()?'Choose a completed conversion date.':'');
+const editCost=logEditor('costs','costEntry',['ref','currency','kind','amount','review','stage','reduced','cycles'],r=>!r.ref.trim()?'Enter a reference.':r.kind==='cost'&&Number(r.reduced)>Number(r.amount)?'New cost must be at or below the original cost.':'');
+function logRows(out,head,items,format,edit,group){
+ if(!items.length)return;
+ out.insertAdjacentHTML('beforeend',planningTable([...head,''],items.map(item=>[...format(item),''])));
+ const rows=out.lastElementChild.querySelectorAll('tbody tr');
+ items.forEach((item,i)=>{
+  const cell=rows[i].lastElementChild;
+  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.onclick=fn;cell.append(b);};
+  button('Edit',()=>edit(item.id));
+  button('Remove',()=>{if(confirm('Remove this planning entry?')){savePlanning({[group]:(planningData()[group]||[]).filter(x=>x.id!==item.id)});renderPlanningLogs();}});
+ });
+}
+function renderPlanningLogs(){
+ const data=planningData(),fx=savingEl('fxReport'),cost=savingEl('costReport'),conversions=[...(data.conversions||[])].sort((a,b)=>b.date.localeCompare(a.date));
+ const year=localISODate().slice(0,4),recent=conversions.filter(r=>r.date.startsWith(year));
+ const total=recent.reduce((sum,r)=>sum+conversionResult(r).difference,0),actual=recent.reduce((sum,r)=>sum+Number(r.received),0);
+ const profile=state.personalTax?.years?.[year];
+ const personal=profile&&calculatePersonalTax(profile,Number(year));
+ const volume=personal?.valid?personal.salaryAnnual:null;
+ fx.textContent=recent.length?year+' net result versus recorded quotes: '+fmtSGD(total,2)+(volume>0&&actual>0?' · Potential annual saving at this year’s average shortfall on '+fmtSGD(volume)+' of planned salary conversions: '+fmtSGD(Math.max(0,-total)/actual*volume,2)+'.':''):'No completed conversions recorded this year.';
+ logRows(fx,['Date','USD incl. fee','SGD received','SGD per USD','Gain / loss vs quote'],conversions,r=>[fmtDate(r.date),fmtUSD(Number(r.principal)+Number(r.fee),2),fmtSGD(r.received,2),conversionResult(r).allIn.toFixed(5),fmtSGD(conversionResult(r).difference,2)],editFX,'conversions');
+ const costs=data.costs||[];cost.textContent=costs.length?'':'No reimbursements or recurring costs recorded.';
+ for(const currency of ['SGD','USD']){
+  const entries=costs.filter(r=>r.currency===currency);if(!entries.length)continue;
+  const fmt=currency==='USD'?fmtUSD:fmtSGD;
+  let pending=0,recovered=0,potential=0,achieved=0;
+  for(const r of entries){if(r.kind==='claim'){if(r.stage==='recovered')recovered+=Number(r.amount);else pending+=Number(r.amount);}else{const diff=Number(r.amount)-Number(r.reduced);potential+=diff*12;if(r.stage==='changed')achieved+=diff*Number(r.cycles);}}
+  const p=document.createElement('p');p.textContent=currency+' · Claims outstanding '+fmt(pending,2)+' · Received '+fmt(recovered,2)+' · Annual recurring saving at target cost '+fmt(potential,2)+' · Verified savings to date '+fmt(achieved,2);cost.append(p);
+ }
+ const labels={open:'To invoice',billed:'Invoiced',recovered:'Received',review:'Under review',changed:'Lower cost verified'};
+ logRows(cost,['Reference','Amount','Status','Review'],costs,r=>[r.ref,(r.currency==='USD'?fmtUSD:fmtSGD)(r.amount,2),labels[r.stage],fmtDate(r.review)],editCost,'costs');
+}
+savingEl('srsPlan').oninput=()=>{savingEl('srsReport').textContent='';};
+savingEl('srsPlan').onsubmit=e=>{
+ e.preventDefault();const f=e.currentTarget,v=Object.fromEntries(new FormData(f)),out=savingEl('srsReport'),profile=state.personalTax?.years?.[v.year],tax=profile&&calculatePersonalTax(profile,Number(v.year));
+ if(!tax?.valid){out.textContent='Complete the Singapore resident personal Tax profile for this year first.';return;}
+ const annual=v.category==='local'?15300:35700,prior=Number(v.prior),extra=Number(v.extra),room=Math.max(0,annual-prior);
+ if(prior>annual||extra>room){out.textContent='Remaining annual contribution allowance: '+fmtSGD(room,2)+'. Enter an amount within this allowance.';return;}
+ const relief=Math.min(extra,Math.max(0,80000-tax.reliefTotal)),after=residentTax(Math.max(0,tax.chargeableAnnual-relief));
+ const difference=Math.max(0,tax.taxAnnual-Math.round(after*100)/100);
+ out.textContent='Personal tax falls from '+fmtSGD(tax.taxAnnual,2)+' to '+fmtSGD(after,2)+' · Estimated tax saved '+fmtSGD(difference,2)+' · Cash committed now '+fmtSGD(extra,2)+'.';
+ const plan=planningData().runway;
+ if(plan&&plan.spend>0)out.textContent+=' Cash committed equals '+(extra/plan.spend).toFixed(1)+' months of your personal spending.';
+};
+costStages();
 
 cloudDirty=readLocal("-pending")==="1";
 renderAll();

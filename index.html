@@ -628,6 +628,9 @@ input[readonly]{background:#f5f7f8;color:#475a6a}.field input:disabled,.money-co
       <button class="btn" id="previewGap">Preview scenario</button><p id="gapResult" role="status"></p>
     </details>
     <details class="tax-editor"><summary>Company year end</summary><p id="rollReview"></p>
+      <p id="openingYearLabel"></p>
+      <label>Retained earnings brought forward — US$ <input type="number" step=".01" id="currentOpeningRetained"></label>
+      <button type="button" class="btn" id="saveCurrentOpening">Save opening balance</button><span id="openingStatus" role="status"></span>
       <label>Year ending <input type="month" id="assessedEnd"></label>
       <label>Assessed annual company tax — S$ <input type="number" min="0" step=".01" id="assessedTax"></label>
       <label>Assessment basis <select id="assessmentKind"><option>Final assessment</option><option>IRAS estimated assessment</option></select></label> <button class="btn" id="saveAssessment">Save annual tax</button>
@@ -2108,7 +2111,9 @@ function renderReconciliation(key,mc){
  for(const [id,v] of [["receiptAmount",row.receiptUSD],["receiptDate",row.receiptDate],["settledSalary",row.salaryUSD],["payrollDate",row.salaryPaidDate]])inputVal(id,v);
  const anchor=fiscalAccounts(key),cashProfit=cashReconciledProfitUSD(key),variance=cashProfit-mc.cumulativeProfit;
  const detail=anchor?"Accounts through "+fmtMonth(anchor.monthEnd)+". ":"";
- const reconciliation=detail+(key>=state.settings.baselineMonth&&fiscalPeriod(key).end===state.settings.fyEnd?"Cash-based profit differs from the accounts-based estimate by "+fmtUSD(variance,2)+".":"");
+ const yearOpening=state.fiscalOpenings?.[fiscalPeriod(key).end]?.retained;
+ const broughtForward=maybeNum(yearOpening)===null?"Opening retained earnings unconfirmed. ":"Opening retained earnings "+fmtUSD(yearOpening,2)+". ";
+ const reconciliation=detail+broughtForward+(key>=state.settings.baselineMonth&&fiscalPeriod(key).end===state.settings.fyEnd?"Cash-based profit differs from the accounts-based estimate by "+fmtUSD(variance,2)+".":"");
  document.getElementById("settlementSummary").textContent=(invoice?"Invoice ":"Estimated income ")+fmtUSD(workIncomeUSD(row),2)+" · dividend "+fmtUSD(monthDividendUSD(key),2)+" · bank balances "+fmtDate(row.snapshotDate)+". "+(difference===null?"Receipt awaiting match.":Math.abs(difference)<.005?"Receipt matches invoice.":"Receipt difference "+fmtUSD(difference,2)+".")+" "+reconciliation;
  const unresolved=difference!==null&&Math.abs(difference)>=.005?" Receipt differs by "+fmtUSD(difference,2)+".":"";
  document.getElementById("profitReconciliation").textContent=reconciliation+unresolved;
@@ -2117,6 +2122,8 @@ function renderReconciliation(key,mc){
  const end=state.settings.fyEnd;
  if(end){
   const close=fiscalAccounts(end.slice(0,7));
+  document.getElementById("openingYearLabel").textContent="Opening balance at "+fmtDate(state.settings.fyStart)+". Use the prior year’s retained profit or loss available to carry forward.";
+  inputVal("currentOpeningRetained",state.fiscalOpenings?.[end]?.retained??"");
   document.getElementById("rollReview").textContent="FY ends "+fmtDate(end)+". Latest accounts "+(close?fmtDate(close.monthEnd):"pending")+". Registered work-month dividends "+fmtUSD(cumulativeDividendsUSD(end.slice(0,7)),2)+". Company tax paid "+fmtUSD(state.settings.currentFYTaxPaidUSD,2)+".";
  }
 }
@@ -2130,6 +2137,14 @@ document.getElementById("saveSettlement").addEventListener("click",()=>{
 });
 document.getElementById("downloadRecovery").addEventListener("click",()=>{
  const payload=readLocal("-recovery");if(payload)downloadBlob(payload,"MOG_Finance_previous_local_copy.json","application/json");
+});
+document.getElementById("saveCurrentOpening").addEventListener("click",()=>{
+ const end=state.settings.fyEnd,field=document.getElementById("currentOpeningRetained"),status=document.getElementById("openingStatus");
+ const retained=maybeNum(field.value);
+ if(!end||retained===null||!field.validity.valid){status.textContent="Enter the reconciled opening amount to the nearest cent.";return;}
+ state.fiscalOpenings??={};
+ state.fiscalOpenings[end]={...state.fiscalOpenings[end],retained};
+ renderAll();status.textContent="Opening balance saved.";
 });
 document.getElementById("saveAssessment").addEventListener("click",()=>{
  const key=document.getElementById("assessedEnd").value,tax=maybeNum(document.getElementById("assessedTax").value),status=document.getElementById("yearStatus");
